@@ -72,7 +72,7 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         hotspotIpDiscovery = null
-        statusText.text = "Searching for Android / Google TV devices, including compatible EVM and Chinese OEM models…"
+        statusText.text = "Searching for supported Android / Google TV, Samsung, LG webOS and Roku TVs on this local network…"
         discovery.start()
         // Many phone hotspots filter multicast packets; fall back to a bounded local /24 TCP probe.
         mainHandler.postDelayed(hotspotFallback, 2500)
