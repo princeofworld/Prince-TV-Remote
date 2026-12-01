@@ -125,7 +125,7 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
     companion object {
         internal fun pointerCommand(name: String): String {
             require(name in setOf("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME"))
-            return "type:button\\nname:$name\\n\\n".replace("\\\\n", "\\n")
+            return "type:button\nname:$name\n\n"
         }
 
         internal fun volumeUri(keyCode: Int): String = when (keyCode) {
