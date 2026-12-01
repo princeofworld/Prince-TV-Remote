@@ -110,7 +110,7 @@ class AtvRemoteClient(context: Context) {
 
     inner class RemoteSession internal constructor(private val socket: SSLSocket) : Closeable {
         private val output = socket.outputStream
-        @Volatile private var active = false
+        @Volatile private var active = 0
         @Volatile private var closed = false
         private val ready = java.util.concurrent.CountDownLatch(1)
 
