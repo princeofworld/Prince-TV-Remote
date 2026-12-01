@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         hotspotIpDiscovery = null
-        statusText.text = "Searching for Android TV / Google TV on the connected local network…"
+        statusText.text = "Searching for supported smart TVs on the connected local network…"
         discovery.start()
         // Many phone hotspots filter multicast packets; fall back to a bounded local /24 TCP probe.
         mainHandler.postDelayed(hotspotFallback, 2500)
@@ -78,7 +78,7 @@ class MainActivity : Activity() {
                 setOnClickListener { beginPairing(tv) }
             }
             deviceList.addView(button)
-            statusText.text = "Found ${knownHosts.size} compatible TV(s). Tap a TV to pair."
+            statusText.text = "Found ${knownHosts.size} network candidate(s). Compatibility is confirmed only after protocol pairing succeeds."
         }
     }
 
@@ -108,7 +108,7 @@ class MainActivity : Activity() {
                             return@setOnClickListener
                         }
                         dialog.dismiss()
-                        beginPairing(DiscoveredTv("Android TV", ip, 6467))
+                        beginPairing(DiscoveredTv("TV at $ip (Android TV protocol test)", ip, 6467))
                     }
                 }
                 dialog.show()
@@ -116,7 +116,7 @@ class MainActivity : Activity() {
     }
 
     private fun beginPairing(tv: DiscoveredTv) {
-        statusText.text = "Connecting securely to ${tv.name}…"
+        statusText.text = "Checking Android TV Remote v2 compatibility at ${tv.host}…"
         worker.execute {
             try {
                 val pairing = client.beginPairing(tv.host)
@@ -172,7 +172,7 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 val detail = when (error) {
                     is java.net.ConnectException ->
-                        "TV refused the pairing connection on port 6467. Check that Android TV Remote Service v2 is running, the TV is awake, and the network allows phone-to-TV connections."
+                        "Port 6467 is reachable, but the device did not accept Android TV Remote v2 pairing. This scan result alone does not prove the TV supports this protocol. Other TV brands need their own network protocol driver."
                     is java.net.SocketTimeoutException ->
                         "The TV pairing service on port 6467 did not respond. Check the TV service and local network, then scan again."
                     else -> error.message ?: "Connection failed"
