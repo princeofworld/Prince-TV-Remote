@@ -32,11 +32,19 @@ internal class HotspotIpDiscovery(
                     for (entry in addresses) {
                         val address = entry.address as? Inet4Address ?: continue
                         if (!address.isSiteLocalAddress || address.isLoopbackAddress) continue
-                        val octets = address.address.map { it.toInt() and 0xff }
-                        // A bounded /24 probe avoids scanning an entire large private network.
-                        val prefix = "${octets[0]}.${octets[1]}.${octets[2]}."
-                        for (host in 1..254) {
-                            val candidate = prefix + host
+                        val prefixLength = entry.networkPrefixLength.toInt()
+                        if (prefixLength !in 16..30) continue
+                        val ipValue = java.nio.ByteBuffer.wrap(address.address).int
+                        val mask = (-1 shl (32 - prefixLength))
+                        val networkValue = ipValue and mask
+                        val hostCount = (1L shl (32 - prefixLength)) - 2L
+                        // Probe the actual interface subnet, but cap work on unusually large LANs.
+                        val boundedCount = minOf(hostCount, 1022L)
+                        for (offset in 1L..boundedCount) {
+                            val candidateValue = networkValue + offset.toInt()
+                            val candidate = java.net.InetAddress.getByAddress(
+                                java.nio.ByteBuffer.allocate(4).putInt(candidateValue).array()
+                            ).hostAddress ?: continue
                             if (candidate != address.hostAddress) candidates.add(candidate)
                         }
                     }
