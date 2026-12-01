@@ -56,7 +56,7 @@ internal class HotspotIpDiscovery(
         }
     }
 
-    private fun probe(candidate: Candidate, port: Int): Boolean {
+    private fun probe(candidate: Ipv4SubnetScanner.Candidate, port: Int): Boolean {
         val socket = Socket()
         return try {
             socket.bind(InetSocketAddress(candidate.source, 0))
