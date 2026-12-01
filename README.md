@@ -1,10 +1,11 @@
 # Prince TV Remote
 
-A minimal native Android remote for Android TV and Google TV using Android TV Remote Protocol v2 over the local Wi-Fi network.
+A native Android TV / Google TV remote using Android TV Remote Protocol v2 over the local Wi-Fi network. It is not yet a universal remote for every TV brand.
 
 ## Features
 
 - Discovers `_androidtvremote2._tcp.` services with Android `NsdManager`.
+- Provides a hotspot subnet scan fallback; an open port is shown as a candidate and is not treated as proof of protocol compatibility.
 - Pairs through the six-character code shown by the TV.
 - Uses a per-install RSA client certificate and TLS on pairing port 6467 and remote port 6466.
 - Pins the TV certificate after successful pairing.
@@ -36,4 +37,6 @@ Some routers isolate wireless clients or block multicast. In that case, TV disco
 
 ## Compatibility
 
-The TV must expose Android TV Remote Service v2. Discovery and pairing depend on the TV firmware and network configuration. A successful APK build does not replace testing against a physical TV.
+Implemented: Android TV / Google TV devices that expose Android TV Remote Service v2. The hotspot fallback only checks whether TCP port 6467 is reachable; it cannot identify the TV brand or prove that the service speaks Remote v2 until pairing succeeds.
+
+Not implemented yet: Samsung Tizen, LG webOS, Roku, and other vendor-specific remote protocols. These require separate discovery, authorization/pairing, and command drivers; they cannot be controlled by sending Android TV Remote v2 messages. A successful APK build does not replace testing against physical TVs.
