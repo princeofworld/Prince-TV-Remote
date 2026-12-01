@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.io.Closeable
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 import java.net.URLEncoder
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
@@ -146,9 +147,22 @@ internal class SamsungRemoteClient(context: Context, private val host: String) {
                 body.contains("\"remote\"") &&
                 body.contains("Samsung", ignoreCase = true)
 
-        fun isSamsung(host: String): Boolean = runCatching {
-            val connection = URL("http://$host:8001/api/v2/").openConnection() as HttpURLConnection
+        private fun isSamsungApiAt(host: String, port: Int, secure: Boolean): Boolean = runCatching {
+            val scheme = if (secure) "https" else "http"
+            val connection = URL("$scheme://$host:$port/api/v2/").openConnection() as HttpURLConnection
             try {
+                if (connection is HttpsURLConnection) {
+                    val trustManager = object : X509TrustManager {
+                        override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+                        override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+                        override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+                    }
+                    val sslContext = SSLContext.getInstance("TLS").apply {
+                        init(null, arrayOf<TrustManager>(trustManager), SecureRandom())
+                    }
+                    connection.sslSocketFactory = sslContext.socketFactory
+                    connection.hostnameVerifier = HostnameVerifier { _, _ -> true }
+                }
                 connection.connectTimeout = 1200
                 connection.readTimeout = 1200
                 connection.requestMethod = "GET"
@@ -158,5 +172,8 @@ internal class SamsungRemoteClient(context: Context, private val host: String) {
                 connection.disconnect()
             }
         }.getOrDefault(false)
+
+        fun isSamsung(host: String): Boolean =
+            isSamsungApiAt(host, 8001, false) || isSamsungApiAt(host, 8002, true)
     }
 }
