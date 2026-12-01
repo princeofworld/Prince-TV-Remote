@@ -17,14 +17,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class HotspotIpDiscovery(
     private val onFound: (DiscoveredTv) -> Unit
 ) {
-    private data class Candidate(val host: String, val source: Inet4Address)
-
     private val stopped = AtomicBoolean(false)
     private val executor = Executors.newFixedThreadPool(32)
 
     fun start() {
         executor.execute {
-            val candidates = linkedSetOf<Candidate>()
+            val candidates = linkedMapOf<String, Ipv4SubnetScanner.Candidate>()
             try {
                 val interfaces = NetworkInterface.getNetworkInterfaces()
                 while (interfaces.hasMoreElements() && !stopped.get()) {
@@ -32,45 +30,15 @@ internal class HotspotIpDiscovery(
                     if (!network.isUp || network.isLoopback) continue
                     for (entry in network.interfaceAddresses) {
                         val address = entry.address as? Inet4Address ?: continue
-                        if (!address.isSiteLocalAddress || address.isLoopbackAddress) continue
-
-                        val prefixLength = entry.networkPrefixLength.toInt()
-                        if (prefixLength !in 16..30) continue
-
-                        val ipValue = java.nio.ByteBuffer.wrap(address.address).int.toLong() and 0xffffffffL
-                        val hostBits = 32 - prefixLength
-                        val hostCount = (1L shl hostBits) - 2L
-                        val mask = (0xffffffffL shl hostBits) and 0xffffffffL
-                        val networkValue = ipValue and mask
-                        val ownHostOffset = ipValue - networkValue
-
-                        // Scan the full subnet when small; for larger subnets, scan
-                        // up to 1,022 nearby hosts instead of only the subnet's first hosts.
-                        val scanCount = minOf(hostCount, 1022L)
-                        val firstOffset = if (hostCount <= 1022L) {
-                            1L
-                        } else {
-                            (ownHostOffset - 511L).coerceAtLeast(1L)
-                                .coerceAtMost(hostCount - scanCount + 1L)
-                        }
-                        val lastOffset = minOf(hostCount, firstOffset + scanCount - 1L)
-
-                        for (offset in firstOffset..lastOffset) {
-                            if (stopped.get()) break
-                            if (offset == ownHostOffset) continue
-                            val candidateValue = networkValue + offset
-                            val bytes = java.nio.ByteBuffer.allocate(4)
-                                .putInt(candidateValue.toInt()).array()
-                            val candidate = java.net.InetAddress.getByAddress(bytes).hostAddress ?: continue
-                            candidates.add(Candidate(candidate, address))
-                        }
+                        Ipv4SubnetScanner.candidates(address, entry.networkPrefixLength.toInt())
+                            .forEach { candidate -> candidates.putIfAbsent(candidate.host, candidate) }
                     }
                 }
             } catch (error: Exception) {
                 Log.w("HotspotIpDiscovery", "Could not enumerate local interfaces", error)
             }
 
-            for (candidate in candidates) {
+            for (candidate in candidates.values) {
                 if (stopped.get()) break
                 executor.execute {
                     if (stopped.get()) return@execute
