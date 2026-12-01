@@ -80,6 +80,8 @@ internal class HotspotIpDiscovery(
                         onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
                     } else if ((probe(candidate, 8001) || probe(candidate, 8002)) && !stopped.get() && SamsungRemoteClient.isSamsung(candidate.host)) {
                         onFound(DiscoveredTv("Samsung Smart TV", candidate.host, 8001, TvProtocol.SAMSUNG_TIZEN))
+                    } else if ((probe(candidate, 3001) || probe(candidate, 3000)) && !stopped.get()) {
+                        onFound(DiscoveredTv("Possible LG webOS TV", candidate.host, 3001, TvProtocol.LG_WEBOS))
                     }
                 }
             }
