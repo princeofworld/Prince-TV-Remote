@@ -131,11 +131,11 @@ class AtvRemoteClient(context: Context) {
                             active = supported and REQUESTED_FEATURES
                             val deviceInfo = ProtoWriter().apply {
                                 stringField(1, android.os.Build.MODEL ?: "Android")
-                                stringField(2, "Android")
-                                varintField(3, 1)
-                                stringField(4, "1")
-                                stringField(5, "com.princeofworld.tvremote")
-                                stringField(6, "1.0")
+                                stringField(2, android.os.Build.MANUFACTURER ?: "Android")
+                                varintField(3, 1) // Android client
+                                stringField(4, android.os.Build.VERSION.RELEASE ?: "1")
+                                stringField(5, "Prince TV Remote")
+                                stringField(6, "1.0.0")
                             }.toByteArray()
                             val configReply = ProtoWriter().apply {
                                 varintField(1, active.toLong())
@@ -146,7 +146,9 @@ class AtvRemoteClient(context: Context) {
                         // SET_ACTIVE (field 2) confirms that negotiated features are prepared.
                         // There is no separate REMOTE_START in this protocol; field 40 is Power.
                         if (fields.any { it.number == 2 }) {
-                            sendRemote(2, ProtoWriter().apply { varintField(1, active.toLong()) }.toByteArray())
+                            // TV -> phone SET_ACTIVE is an empty notification. The phone
+                            // acknowledges readiness with an empty phone -> TV SET_ACTIVE.
+                            sendRemote(2, ByteArray(0))
                             ready.countDown()
                         }
                         val ping = fields.firstOrNull { it.number == 8 }
