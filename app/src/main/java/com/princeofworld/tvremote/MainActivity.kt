@@ -19,7 +19,7 @@ import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP }
+enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN }
 
 data class DiscoveredTv(
     val name: String,
@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var deviceList: LinearLayout
     private lateinit var remotePanel: View
     @Volatile private var remoteSession: AtvRemoteClient.RemoteSession? = null
+    @Volatile private var samsungSession: SamsungRemoteClient.Session? = null
     @Volatile private var selectedTv: DiscoveredTv? = null
     private val knownHosts = mutableSetOf<String>()
 
@@ -131,6 +132,30 @@ class MainActivity : Activity() {
             remotePanel.visibility = View.VISIBLE
             statusText.text = "Connected to Roku TV over local ECP. Use the remote buttons."
             Toast.makeText(this, "Roku TV selected", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (tv.protocol == TvProtocol.SAMSUNG_TIZEN) {
+            remoteSession?.close()
+            remoteSession = null
+            samsungSession?.close()
+            samsungSession = null
+            statusText.text = "Waiting for Samsung TV approval… Accept the remote-control prompt on the TV."
+            worker.execute {
+                try {
+                    val session = SamsungRemoteClient(this, tv.host).connect()
+                    samsungSession = session
+                    mainHandler.post {
+                        remotePanel.visibility = View.VISIBLE
+                        statusText.text = "Samsung TV connected. Remote controls are ready."
+                        Toast.makeText(this, "Samsung TV connected", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        statusText.text = "Samsung connection failed: " + (error.message ?: "Check the TV approval prompt and try again.")
+                        Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
             return
         }
         statusText.text = "Checking Android TV Remote v2 compatibility (EVM / Chinese OEM models included when supported) at ${tv.host}…"
@@ -228,6 +253,26 @@ class MainActivity : Activity() {
             }
             return
         }
+        if (tv?.protocol == TvProtocol.SAMSUNG_TIZEN) {
+            val samsung = samsungSession
+            if (samsung == null) {
+                Toast.makeText(this, "Connect to a Samsung TV first.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            worker.execute {
+                try {
+                    samsung.sendKey(keyCode)
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        statusText.text = "Samsung remote command failed: " + (error.message ?: "Reconnect to the TV.")
+                        samsungSession?.close()
+                        samsungSession = null
+                        remotePanel.visibility = View.GONE
+                    }
+                }
+            }
+            return
+        }
         val session = remoteSession
         if (session == null) {
             Toast.makeText(this, "Pair with a TV first.", Toast.LENGTH_SHORT).show()
@@ -252,6 +297,7 @@ class MainActivity : Activity() {
         hotspotIpDiscovery?.stop()
         discovery.stop()
         remoteSession?.close()
+        samsungSession?.close()
         worker.shutdownNow()
         super.onDestroy()
     }
