@@ -70,7 +70,7 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         hotspotIpDiscovery = null
-        statusText.text = "Searching for supported smart TVs on the connected local network…"
+        statusText.text = "Searching for Android / Google TV devices, including compatible EVM and Chinese OEM models…"
         discovery.start()
         // Many phone hotspots filter multicast packets; fall back to a bounded local /24 TCP probe.
         mainHandler.postDelayed(hotspotFallback, 2500)
@@ -133,7 +133,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Roku TV selected", Toast.LENGTH_SHORT).show()
             return
         }
-        statusText.text = "Checking Android TV Remote v2 compatibility at ${tv.host}…"
+        statusText.text = "Checking Android TV Remote v2 compatibility (EVM / Chinese OEM models included when supported) at ${tv.host}…"
         worker.execute {
             try {
                 val pairing = client.beginPairing(tv.host)
