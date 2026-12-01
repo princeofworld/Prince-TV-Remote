@@ -99,32 +99,38 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             maxLines = 1
         }
-        AlertDialog.Builder(this)
+        val labels = arrayOf("Android TV / Google TV", "Samsung Smart TV", "LG webOS TV", "Roku TV")
+        val protocols = arrayOf(TvProtocol.ANDROID_TV_REMOTE_V2, TvProtocol.SAMSUNG_TIZEN, TvProtocol.LG_WEBOS, TvProtocol.ROKU_ECP)
+        var selected = 0
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Connect by TV IP")
-            .setMessage("Use this when the hotspot or router blocks automatic discovery. Find the TV IP in its Network settings.")
+            .setMessage("Choose the TV platform, then enter its IP address. Approve pairing on the TV when asked.")
+            .setSingleChoiceItems(labels, 0) { _, which -> selected = which }
             .setView(field)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Connect", null)
-            .create().also { dialog ->
-                dialog.setOnShowListener {
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        val ip = field.text.toString().trim()
-                        val valid = runCatching {
-                            val parsed = java.net.InetAddress.getByName(ip)
-                            parsed is java.net.Inet4Address && parsed.hostAddress == ip
-                        }.getOrDefault(false)
-                        if (!valid) {
-                            field.error = "Enter a valid IPv4 address"
-                            return@setOnClickListener
-                        }
-                        dialog.dismiss()
-                        beginPairing(DiscoveredTv("TV at $ip (Android TV protocol test)", ip, 6467))
-                    }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val ip = field.text.toString().trim()
+                val valid = runCatching {
+                    val parsed = java.net.InetAddress.getByName(ip)
+                    parsed is java.net.Inet4Address && parsed.hostAddress == ip
+                }.getOrDefault(false)
+                if (!valid) { field.error = "Enter a valid IPv4 address"; return@setOnClickListener }
+                val protocol = protocols[selected]
+                val port = when (protocol) {
+                    TvProtocol.ANDROID_TV_REMOTE_V2 -> 6467
+                    TvProtocol.SAMSUNG_TIZEN -> 8002
+                    TvProtocol.LG_WEBOS -> 3001
+                    TvProtocol.ROKU_ECP -> 8060
                 }
-                dialog.show()
+                dialog.dismiss()
+                beginPairing(DiscoveredTv("${labels[selected]} at $ip", ip, port, protocol))
             }
+        }
+        dialog.show()
     }
-
     private fun beginPairing(tv: DiscoveredTv) {
         selectedTv = tv
         remoteSession?.close()
