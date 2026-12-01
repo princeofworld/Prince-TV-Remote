@@ -138,12 +138,10 @@ class AtvRemoteClient(context: Context) {
                             }.toByteArray()
                             sendRemote(1, configReply)
                         }
-                        // SET_ACTIVE acknowledges the negotiated feature mask.
-                        // The session is not fully ready until the TV sends REMOTE_START.
+                        // SET_ACTIVE (field 2) confirms that negotiated features are prepared.
+                        // There is no separate REMOTE_START in this protocol; field 40 is Power.
                         if (fields.any { it.number == 2 }) {
                             sendRemote(2, ProtoWriter().apply { varintField(1, active.toLong()) }.toByteArray())
-                        }
-                        if (fields.any { it.number == 40 }) {
                             ready.countDown()
                         }
                         val ping = fields.firstOrNull { it.number == 8 }

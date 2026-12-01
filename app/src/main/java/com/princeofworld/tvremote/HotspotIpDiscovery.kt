@@ -17,12 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class HotspotIpDiscovery(
     private val onFound: (DiscoveredTv) -> Unit
 ) {
+    private data class Candidate(val host: String, val source: Inet4Address)
+
     private val stopped = AtomicBoolean(false)
     private val executor = Executors.newFixedThreadPool(32)
 
     fun start() {
         executor.execute {
-            val candidates = linkedSetOf<String>()
+            val candidates = linkedSetOf<Candidate>()
             try {
                 val interfaces = NetworkInterface.getNetworkInterfaces()
                 while (interfaces.hasMoreElements() && !stopped.get()) {
@@ -60,7 +62,7 @@ internal class HotspotIpDiscovery(
                             val bytes = java.nio.ByteBuffer.allocate(4)
                                 .putInt(candidateValue.toInt()).array()
                             val candidate = java.net.InetAddress.getByAddress(bytes).hostAddress ?: continue
-                            candidates.add(candidate)
+                            candidates.add(Candidate(candidate, address))
                         }
                     }
                 }
@@ -68,14 +70,17 @@ internal class HotspotIpDiscovery(
                 Log.w("HotspotIpDiscovery", "Could not enumerate local interfaces", error)
             }
 
-            for (ip in candidates) {
+            for (candidate in candidates) {
                 if (stopped.get()) break
                 executor.execute {
                     if (stopped.get()) return@execute
                     val socket = Socket()
                     try {
-                        socket.connect(InetSocketAddress(ip, 6467), 350)
-                        if (!stopped.get()) onFound(DiscoveredTv("Android TV ($ip)", ip, 6467))
+                        // Bind to the interface that supplied this subnet, important when
+                        // mobile data and the phone's own hotspot are active together.
+                        socket.bind(InetSocketAddress(candidate.source, 0))
+                        socket.connect(InetSocketAddress(candidate.host, 6467), 500)
+                        if (!stopped.get()) onFound(DiscoveredTv("Android TV (" + candidate.host + ")", candidate.host, 6467))
                     } catch (_: Exception) {
                         // Port closed or host unreachable.
                     } finally {
