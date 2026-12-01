@@ -26,6 +26,14 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var client: AtvRemoteClient
     private lateinit var discovery: TvDiscovery
+    private var hotspotIpDiscovery: HotspotIpDiscovery? = null
+    private val hotspotFallback = Runnable {
+        if (!isFinishing && !isDestroyed) {
+            statusText.text = "mDNS scan running; checking the phone hotspot subnet too…"
+            hotspotIpDiscovery?.stop()
+            hotspotIpDiscovery = HotspotIpDiscovery(::onTvFound).also { it.start() }
+        }
+    }
     private lateinit var statusText: TextView
     private lateinit var deviceList: LinearLayout
     private lateinit var remotePanel: View
@@ -50,8 +58,13 @@ class MainActivity : Activity() {
     private fun startScan() {
         knownHosts.clear()
         deviceList.removeAllViews()
+        mainHandler.removeCallbacks(hotspotFallback)
+        hotspotIpDiscovery?.stop()
+        hotspotIpDiscovery = null
         statusText.text = "Searching for Android TV / Google TV on this Wi-Fi…"
         discovery.start()
+        // Many phone hotspots filter multicast packets; fall back to a bounded local /24 TCP probe.
+        mainHandler.postDelayed(hotspotFallback, 2500)
     }
 
     private fun onTvFound(tv: DiscoveredTv) {
@@ -164,6 +177,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(hotspotFallback)
+        hotspotIpDiscovery?.stop()
         discovery.stop()
         remoteSession?.close()
         worker.shutdownNow()
