@@ -126,6 +126,10 @@ class MainActivity : Activity() {
 
     private fun beginPairing(tv: DiscoveredTv) {
         selectedTv = tv
+        remoteSession?.close()
+        remoteSession = null
+        samsungSession?.close()
+        samsungSession = null
         if (tv.protocol == TvProtocol.ROKU_ECP) {
             remoteSession?.close()
             remoteSession = null
