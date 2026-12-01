@@ -38,16 +38,32 @@ internal class RokuRemoteClient(private val host: String) {
     }
 
     companion object {
+        /**
+         * Roku ECP /query/device-info identifies the manufacturer with <vendor-name>Roku</vendor-name>.
+         * It does not guarantee a <device-type>Roku</device-type> element, so checking only that
+         * element silently rejects genuine Roku TVs.
+         */
+        internal fun isRokuDeviceInfo(xml: String): Boolean {
+            val vendor = Regex(
+                "<vendor-name>\\s*Roku\\s*</vendor-name>",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(xml)
+            val isTv = Regex(
+                "<is-tv>\\s*true\\s*</is-tv>",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(xml)
+            return vendor && isTv
+        }
+
         fun isRoku(host: String): Boolean = runCatching {
             val connection = URL("http://$host:8060/query/device-info").openConnection() as HttpURLConnection
             try {
                 connection.requestMethod = "GET"
-                connection.connectTimeout = 900
-                connection.readTimeout = 900
+                connection.connectTimeout = 1500
+                connection.readTimeout = 1500
                 if (connection.responseCode !in 200..299) return false
                 val xml = connection.inputStream.bufferedReader().use { it.readText() }
-                xml.contains("<device-type>Roku", ignoreCase = true) &&
-                    xml.contains("<is-tv>true</is-tv>", ignoreCase = true)
+                isRokuDeviceInfo(xml)
             } finally {
                 connection.disconnect()
             }
