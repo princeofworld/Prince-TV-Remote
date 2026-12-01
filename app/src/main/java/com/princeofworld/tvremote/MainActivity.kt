@@ -19,7 +19,14 @@ import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-data class DiscoveredTv(val name: String, val host: String, val port: Int)
+enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP }
+
+data class DiscoveredTv(
+    val name: String,
+    val host: String,
+    val port: Int,
+    val protocol: TvProtocol = TvProtocol.ANDROID_TV_REMOTE_V2
+)
 
 class MainActivity : Activity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
@@ -38,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var deviceList: LinearLayout
     private lateinit var remotePanel: View
     @Volatile private var remoteSession: AtvRemoteClient.RemoteSession? = null
+    @Volatile private var selectedTv: DiscoveredTv? = null
     private val knownHosts = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +124,15 @@ class MainActivity : Activity() {
     }
 
     private fun beginPairing(tv: DiscoveredTv) {
+        selectedTv = tv
+        if (tv.protocol == TvProtocol.ROKU_ECP) {
+            remoteSession?.close()
+            remoteSession = null
+            remotePanel.visibility = View.VISIBLE
+            statusText.text = "Connected to Roku TV over local ECP. Use the remote buttons."
+            Toast.makeText(this, "Roku TV selected", Toast.LENGTH_SHORT).show()
+            return
+        }
         statusText.text = "Checking Android TV Remote v2 compatibility at ${tv.host}…"
         worker.execute {
             try {
@@ -198,6 +215,19 @@ class MainActivity : Activity() {
     }
 
     private fun sendKey(keyCode: Int) {
+        val tv = selectedTv
+        if (tv?.protocol == TvProtocol.ROKU_ECP) {
+            worker.execute {
+                try {
+                    RokuRemoteClient(tv.host).sendAndroidKey(keyCode)
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        statusText.text = "Roku remote command failed: " + (error.message ?: "Check Roku network access.")
+                    }
+                }
+            }
+            return
+        }
         val session = remoteSession
         if (session == null) {
             Toast.makeText(this, "Pair with a TV first.", Toast.LENGTH_SHORT).show()
