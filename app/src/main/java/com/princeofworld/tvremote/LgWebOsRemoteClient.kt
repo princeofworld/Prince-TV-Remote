@@ -147,7 +147,7 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
                     "CONTROL_POWER", "LAUNCH", "LAUNCH_WEBAPP", "READ_CURRENT_CHANNEL",
                     "READ_RUNNING_APPS", "READ_TV_CHANNEL_LIST", "WRITE_NOTIFICATION_TOAST"
                 )))
-            val payload = JSONObject().put("manifest", manifest)
+            val payload = JSONObject().put("pairingType", "PROMPT").put("manifest", manifest)
             if (!clientKey.isNullOrBlank()) payload.put("client-key", clientKey)
             return payload
         }
