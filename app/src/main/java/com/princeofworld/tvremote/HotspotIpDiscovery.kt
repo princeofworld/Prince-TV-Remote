@@ -10,9 +10,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Fallback discovery for phone-hotspot networks where multicast/mDNS is filtered.
- * It probes only the /24 containing a private IPv4 address assigned to this phone
- * and reports hosts exposing the Android TV Remote v2 pairing port.
+ * Fallback discovery for local Wi-Fi and phone-hotspot networks where mDNS is filtered.
+ * It probes a bounded window within each private IPv4 interface subnet for the
+ * Android TV Remote v2 pairing port. Network isolation can still prevent discovery.
  */
 internal class HotspotIpDiscovery(
     private val onFound: (DiscoveredTv) -> Unit
@@ -28,24 +28,39 @@ internal class HotspotIpDiscovery(
                 while (interfaces.hasMoreElements() && !stopped.get()) {
                     val network = interfaces.nextElement()
                     if (!network.isUp || network.isLoopback) continue
-                    val addresses = network.interfaceAddresses
-                    for (entry in addresses) {
+                    for (entry in network.interfaceAddresses) {
                         val address = entry.address as? Inet4Address ?: continue
                         if (!address.isSiteLocalAddress || address.isLoopbackAddress) continue
+
                         val prefixLength = entry.networkPrefixLength.toInt()
                         if (prefixLength !in 16..30) continue
-                        val ipValue = java.nio.ByteBuffer.wrap(address.address).int
-                        val mask = (-1 shl (32 - prefixLength))
+
+                        val ipValue = java.nio.ByteBuffer.wrap(address.address).int.toLong() and 0xffffffffL
+                        val hostBits = 32 - prefixLength
+                        val hostCount = (1L shl hostBits) - 2L
+                        val mask = (0xffffffffL shl hostBits) and 0xffffffffL
                         val networkValue = ipValue and mask
-                        val hostCount = (1L shl (32 - prefixLength)) - 2L
-                        // Probe the actual interface subnet, but cap work on unusually large LANs.
-                        val boundedCount = minOf(hostCount, 1022L)
-                        for (offset in 1L..boundedCount) {
-                            val candidateValue = networkValue + offset.toInt()
-                            val candidate = java.net.InetAddress.getByAddress(
-                                java.nio.ByteBuffer.allocate(4).putInt(candidateValue).array()
-                            ).hostAddress ?: continue
-                            if (candidate != address.hostAddress) candidates.add(candidate)
+                        val ownHostOffset = ipValue - networkValue
+
+                        // Scan the full subnet when small; for larger subnets, scan
+                        // up to 1,022 nearby hosts instead of only the subnet's first hosts.
+                        val scanCount = minOf(hostCount, 1022L)
+                        val firstOffset = if (hostCount <= 1022L) {
+                            1L
+                        } else {
+                            (ownHostOffset - 511L).coerceAtLeast(1L)
+                                .coerceAtMost(hostCount - scanCount + 1L)
+                        }
+                        val lastOffset = minOf(hostCount, firstOffset + scanCount - 1L)
+
+                        for (offset in firstOffset..lastOffset) {
+                            if (stopped.get()) break
+                            if (offset == ownHostOffset) continue
+                            val candidateValue = networkValue + offset
+                            val bytes = java.nio.ByteBuffer.allocate(4)
+                                .putInt(candidateValue.toInt()).array()
+                            val candidate = java.net.InetAddress.getByAddress(bytes).hostAddress ?: continue
+                            candidates.add(candidate)
                         }
                     }
                 }
