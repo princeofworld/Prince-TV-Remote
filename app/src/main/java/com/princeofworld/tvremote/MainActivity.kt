@@ -15,13 +15,13 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 data class DiscoveredTv(val name: String, val host: String, val port: Int)
 
-class MainActivity : ComponentActivity() {
+class MainActivity : Activity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var client: AtvRemoteClient
