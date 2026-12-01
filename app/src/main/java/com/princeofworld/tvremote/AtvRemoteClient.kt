@@ -282,8 +282,22 @@ class AtvRemoteClient(context: Context) {
         if (fields.none { it.number == number }) throw IllegalStateException("Unexpected TV response during $label.")
     }
 
-    private fun readOuter(input: InputStream): List<PField> =
-        parseFields(readDelimited(input) ?: throw EOFException("TV closed the pairing connection."))
+    private fun readOuter(input: InputStream): List<PField> {
+        return try {
+            parseFields(
+                readDelimited(input)
+                    ?: throw EOFException("The TV ended the pairing TLS session before replying.")
+            )
+        } catch (error: EOFException) {
+            throw IllegalStateException(
+                "TV closed the pairing session before its protocol acknowledgement. " +
+                    "Check that Android TV Remote Service is enabled and running, wake the TV, " +
+                    "then restart the TV and retry. If it still fails, reset the TV's " +
+                    "Android TV Remote Service app data and retry pairing.",
+                error
+            )
+        }
+    }
 
     private fun writeOuter(output: OutputStream, payloadField: Int, payload: ByteArray) {
         val outer = ProtoWriter().apply {
