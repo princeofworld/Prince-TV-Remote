@@ -30,6 +30,11 @@ import javax.net.ssl.X509TrustManager
 class AtvRemoteClient(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("tv_remote", Context.MODE_PRIVATE)
+    private val clientId: String by lazy {
+        preferences.getString("client_id", null) ?: java.util.UUID.randomUUID().toString().also {
+            preferences.edit().putString("client_id", it).apply()
+        }
+    }
     private val password = "PrinceTVRemoteLocal".toCharArray()
     private val keyStore: KeyStore by lazy { loadIdentity() }
 
@@ -220,13 +225,19 @@ class AtvRemoteClient(context: Context) {
         val store = KeyStore.getInstance("PKCS12")
         if (file.exists()) {
             file.inputStream().use { store.load(it, password) }
-            if (store.containsAlias(KEY_ALIAS)) return store
+            if (store.containsAlias(KEY_ALIAS)) {
+                val existing = store.getCertificate(KEY_ALIAS) as? X509Certificate
+                // The previous app used one shared certificate subject on every phone.
+                // Reissue that legacy identity once so TVs can pair multiple phones.
+                if (existing?.subjectX500Principal?.name != "CN=Prince TV Remote") return store
+                store.deleteEntry(KEY_ALIAS)
+            }
         } else store.load(null, password)
 
         val pair = KeyPairGenerator.getInstance("RSA").apply {
             initialize(2048, SecureRandom())
         }.generateKeyPair()
-        val name = X500Name("CN=Prince TV Remote")
+        val name = X500Name("CN=Prince TV Remote $clientId")
         val now = System.currentTimeMillis()
         val certificateHolder = JcaX509v3CertificateBuilder(
             name, BigInteger.valueOf(now), Date(now - 86_400_000L),
