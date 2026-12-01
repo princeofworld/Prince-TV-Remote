@@ -170,8 +170,15 @@ class MainActivity : Activity() {
                         }
                 }
             } catch (error: Exception) {
+                val detail = when (error) {
+                    is java.net.ConnectException ->
+                        "TV refused the pairing connection on port 6467. Check that Android TV Remote Service v2 is running, the TV is awake, and the network allows phone-to-TV connections."
+                    is java.net.SocketTimeoutException ->
+                        "The TV pairing service on port 6467 did not respond. Check the TV service and local network, then scan again."
+                    else -> error.message ?: "Connection failed"
+                }
                 mainHandler.post {
-                    statusText.text = "Could not start pairing: ${error.message ?: "Connection failed"}"
+                    statusText.text = "Could not start pairing: $detail"
                     Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                 }
             }
