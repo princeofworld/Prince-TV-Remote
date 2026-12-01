@@ -19,7 +19,7 @@ import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN }
+enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN, LG_WEBOS }
 
 data class DiscoveredTv(
     val name: String,
@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var remotePanel: View
     @Volatile private var remoteSession: AtvRemoteClient.RemoteSession? = null
     @Volatile private var samsungSession: SamsungRemoteClient.Session? = null
+    @Volatile private var lgSession: LgWebOsRemoteClient.Session? = null
     @Volatile private var selectedTv: DiscoveredTv? = null
     private val knownHosts = mutableSetOf<String>()
 
@@ -130,6 +131,8 @@ class MainActivity : Activity() {
         remoteSession = null
         samsungSession?.close()
         samsungSession = null
+        lgSession?.close()
+        lgSession = null
         if (tv.protocol == TvProtocol.ROKU_ECP) {
             remoteSession?.close()
             remoteSession = null
@@ -156,6 +159,26 @@ class MainActivity : Activity() {
                 } catch (error: Exception) {
                     mainHandler.post {
                         statusText.text = "Samsung connection failed: " + (error.message ?: "Check the TV approval prompt and try again.")
+                        Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            return
+        }
+        if (tv.protocol == TvProtocol.LG_WEBOS) {
+            statusText.text = "Waiting for LG webOS approval… Accept the connection prompt on the TV."
+            worker.execute {
+                try {
+                    val session = LgWebOsRemoteClient(this, tv.host).connect()
+                    lgSession = session
+                    mainHandler.post {
+                        remotePanel.visibility = View.VISIBLE
+                        statusText.text = "LG webOS connected. Remote controls are ready."
+                        Toast.makeText(this, "LG TV connected", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        statusText.text = "LG webOS connection failed: " + (error.message ?: "Check the TV approval prompt and retry.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
                 }
@@ -277,6 +300,18 @@ class MainActivity : Activity() {
             }
             return
         }
+        if (tv?.protocol == TvProtocol.LG_WEBOS) {
+            val lg = lgSession
+            if (lg == null) { Toast.makeText(this, "Connect to an LG TV first.", Toast.LENGTH_SHORT).show(); return }
+            worker.execute {
+                try { lg.sendKey(keyCode) }
+                catch (error: Exception) { mainHandler.post {
+                    statusText.text = "LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV.")
+                    lgSession?.close(); lgSession = null; remotePanel.visibility = View.GONE
+                } }
+            }
+            return
+        }
         val session = remoteSession
         if (session == null) {
             Toast.makeText(this, "Pair with a TV first.", Toast.LENGTH_SHORT).show()
@@ -302,6 +337,7 @@ class MainActivity : Activity() {
         discovery.stop()
         remoteSession?.close()
         samsungSession?.close()
+        lgSession?.close()
         worker.shutdownNow()
         super.onDestroy()
     }
