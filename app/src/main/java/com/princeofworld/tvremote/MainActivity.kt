@@ -37,7 +37,7 @@ class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var deviceList: LinearLayout
     private lateinit var remotePanel: View
-    private var remoteSession: AtvRemoteClient.RemoteSession? = null
+    @Volatile private var remoteSession: AtvRemoteClient.RemoteSession? = null
     private val knownHosts = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
