@@ -74,20 +74,26 @@ internal class HotspotIpDiscovery(
                 if (stopped.get()) break
                 executor.execute {
                     if (stopped.get()) return@execute
-                    val socket = Socket()
-                    try {
-                        // Bind to the interface that supplied this subnet, important when
-                        // mobile data and the phone's own hotspot are active together.
-                        socket.bind(InetSocketAddress(candidate.source, 0))
-                        socket.connect(InetSocketAddress(candidate.host, 6467), 500)
-                        if (!stopped.get()) onFound(DiscoveredTv("Possible Android TV (protocol check pending)", candidate.host, 6467))
-                    } catch (_: Exception) {
-                        // Port closed or host unreachable.
-                    } finally {
-                        runCatching { socket.close() }
+                    if (probe(candidate, 6467) && !stopped.get()) {
+                        onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
+                    } else if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
+                        onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
                     }
                 }
             }
+        }
+    }
+
+    private fun probe(candidate: Candidate, port: Int): Boolean {
+        val socket = Socket()
+        return try {
+            socket.bind(InetSocketAddress(candidate.source, 0))
+            socket.connect(InetSocketAddress(candidate.host, port), 400)
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            runCatching { socket.close() }
         }
     }
 
