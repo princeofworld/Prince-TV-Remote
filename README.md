@@ -38,6 +38,6 @@ Some routers isolate wireless clients or block multicast. In that case, TV disco
 
 ## Compatibility
 
-Implemented: Android TV / Google TV devices that expose Android TV Remote Service v2. The hotspot fallback only checks whether TCP port 6467 is reachable; it cannot identify the TV brand or prove that the service speaks Remote v2 until pairing succeeds.
+Implemented: brand-independent Android TV / Google TV Remote v2 support. This includes EVM-branded and Chinese-manufactured / white-label TVs only when their firmware actually provides Android TV Remote Service v2 on the local network. The app does not assume that every EVM or Chinese TV uses Android TV; models running a different OS or vendor-only protocol need a separate driver. The hotspot fallback only checks whether TCP port 6467 is reachable; it cannot identify the TV brand or prove that the service speaks Remote v2 until pairing succeeds.
 
-Not implemented yet: Samsung Tizen, LG webOS, Roku, and other vendor-specific remote protocols. These require separate discovery, authorization/pairing, and command drivers; they cannot be controlled by sending Android TV Remote v2 messages. A successful APK build does not replace testing against physical TVs.
+Not implemented yet: Samsung Tizen, LG webOS, and other vendor-specific remote protocols. Roku ECP has an initial driver, but it still requires device testing. These require separate discovery, authorization/pairing, and command drivers; they cannot be controlled by sending Android TV Remote v2 messages. A successful APK build does not replace testing against physical TVs.
