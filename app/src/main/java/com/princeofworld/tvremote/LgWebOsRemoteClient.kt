@@ -8,7 +8,6 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONObject
 import java.io.Closeable
-import java.net.URLEncoder
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.util.concurrent.CountDownLatch
@@ -43,84 +42,86 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
             .hostnameVerifier(HostnameVerifier { _, _ -> true })
             .readTimeout(0, TimeUnit.MILLISECONDS)
             .build()
-        val connected = CountDownLatch(1)
-        val socketRef = AtomicReference<WebSocket?>(null)
-        val newKey = AtomicReference<String?>(null)
+        val ready = CountDownLatch(1)
         val failed = AtomicReference<Throwable?>(null)
+        val keyResult = AtomicReference<String?>(null)
+        val pointerSocket = AtomicReference<WebSocket?>(null)
         val scheme = if (secure) "wss" else "ws"
-        val request = Request.Builder().url("$scheme://$host:$port/").build()
-        val socket = client.newWebSocket(request, object : WebSocketListener() {
+        val control = client.newWebSocket(Request.Builder().url("$scheme://$host:$port/").build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                socketRef.set(webSocket)
-                val register = JSONObject()
-                    .put("type", "register")
-                    .put("id", "prince_register")
-                    .put("payload", registrationPayload(savedKey))
-                webSocket.send(register.toString())
+                webSocket.send(JSONObject().put("type", "register").put("id", "prince_register").put("payload", registrationPayload(savedKey)).toString())
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 runCatching {
                     val message = JSONObject(text)
-                    when (message.optString("type")) {
-                        "registered" -> {
-                            newKey.set(message.optJSONObject("payload")?.optString("client-key")?.takeIf { it.isNotBlank() && it != "null" } ?: savedKey)
-                            connected.countDown()
+                    when {
+                        message.optString("type") == "registered" -> {
+                            keyResult.set(message.optJSONObject("payload")?.optString("client-key")?.takeIf { it.isNotBlank() && it != "null" } ?: savedKey)
+                            webSocket.send(JSONObject().put("type", "request").put("id", "prince_pointer").put("uri", "ssap://com.webos.service.networkinput/getPointerInputSocket").put("payload", JSONObject()).toString())
                         }
-                        "error" -> {
+                        message.optString("id") == "prince_pointer" -> {
+                            val path = message.optJSONObject("payload")?.optString("socketPath")
+                            if (path.isNullOrBlank() || path == "null") {
+                                failed.set(IllegalStateException("LG TV did not provide a pointer input socket."))
+                                ready.countDown()
+                            } else {
+                                val pointerUrl = if (path.startsWith("ws://") || path.startsWith("wss://")) path else "$scheme://$host:$port$path"
+                                val pointer = client.newWebSocket(Request.Builder().url(pointerUrl).build(), object : WebSocketListener() {
+                                    override fun onOpen(webSocket: WebSocket, response: Response) { pointerSocket.set(webSocket); ready.countDown() }
+                                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { failed.set(t); ready.countDown() }
+                                })
+                                pointerSocket.set(pointer)
+                            }
+                        }
+                        message.optString("type") == "error" -> {
                             failed.set(IllegalStateException(message.optJSONObject("payload")?.optString("error") ?: "LG webOS registration failed"))
-                            connected.countDown()
+                            ready.countDown()
                         }
                     }
                 }
             }
 
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                failed.set(t)
-                connected.countDown()
-            }
-
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (connected.count > 0) {
-                    failed.set(IllegalStateException("LG TV closed the registration channel."))
-                    connected.countDown()
-                }
-            }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { failed.set(t); ready.countDown() }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (ready.count > 0) { failed.set(IllegalStateException("LG TV closed the registration channel.")); ready.countDown() } }
         })
-        socketRef.set(socket)
-        if (!connected.await(30, TimeUnit.SECONDS)) {
-            socket.cancel()
+        if (!ready.await(30, TimeUnit.SECONDS) || failed.get() != null || pointerSocket.get() == null) {
+            control.cancel()
+            pointerSocket.get()?.cancel()
             client.dispatcher.executorService.shutdown()
             return null
         }
-        if (failed.get() != null || socketRef.get() == null) {
-            socket.cancel()
-            client.dispatcher.executorService.shutdown()
-            return null
-        }
-        newKey.get()?.let { preferences.edit().putString("lg_webos_key_$host", it).apply() }
-        return Session(socket, client)
+        keyResult.get()?.let { preferences.edit().putString("lg_webos_key_$host", it).apply() }
+        return Session(control, pointerSocket.get()!!, client)
     }
 
-    internal class Session(private val socket: WebSocket, private val client: OkHttpClient) : Closeable {
+    internal class Session(private val control: WebSocket, private val pointer: WebSocket, private val client: OkHttpClient) : Closeable {
         private val requestId = AtomicInteger(0)
 
         fun sendKey(keyCode: Int) {
-            val uri = commandUri(keyCode)
-            val message = JSONObject()
-                .put("type", "request")
-                .put("id", "prince_key_${requestId.incrementAndGet()}")
-                .put("uri", uri)
-                .put("payload", JSONObject())
-            check(socket.send(message.toString())) { "LG webOS connection is closed." }
+            when (keyCode) {
+                19 -> sendPointer("UP")
+                20 -> sendPointer("DOWN")
+                21 -> sendPointer("LEFT")
+                22 -> sendPointer("RIGHT")
+                23 -> sendPointer("ENTER")
+                4 -> sendPointer("BACK")
+                3 -> sendPointer("HOME")
+                24 -> sendSsap("ssap://audio/volumeUp")
+                25 -> sendSsap("ssap://audio/volumeDown")
+                else -> throw IllegalArgumentException("Unsupported LG webOS key code: $keyCode")
+            }
         }
 
-        override fun close() {
-            socket.close(1000, "Remote closed")
-            client.dispatcher.executorService.shutdown()
+        private fun sendPointer(name: String) { check(pointer.send("type:button\\nname:$name\\n\\n")) { "LG webOS pointer connection is closed." } }
+
+        private fun sendSsap(uri: String) {
+            val message = JSONObject().put("type", "request").put("id", "prince_command_${requestId.incrementAndGet()}").put("uri", uri).put("payload", JSONObject())
+            check(control.send(message.toString())) { "LG webOS connection is closed." }
         }
+
+        override fun close() { pointer.close(1000, "Remote closed"); control.close(1000, "Remote closed"); client.dispatcher.executorService.shutdown() }
     }
-
     companion object {
         internal fun commandUri(keyCode: Int): String = when (keyCode) {
             19 -> "ssap://com.webos.service.ime/sendUp"
