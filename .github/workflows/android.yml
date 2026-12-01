@@ -1,10 +1,10 @@
-name: Android APK
+name: Build Android TV Remote APK
 
 on:
   push:
-    branches: [ main ]
+    branches: ["main", "master"]
   pull_request:
-    branches: [ main ]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -12,25 +12,33 @@ permissions:
 
 jobs:
   build:
+    name: Build Debug APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
           java-version: "17"
-      - name: Set up Gradle
+          distribution: temurin
+
+      - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
-      - name: Upload APK
+
+      - name: Generate Gradle wrapper
+        run: gradle wrapper --gradle-version 8.9
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: prince-tv-remote-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Prince-TV-Remote-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
