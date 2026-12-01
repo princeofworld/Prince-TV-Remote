@@ -152,11 +152,8 @@ class AtvRemoteClient(context: Context) {
                                 .firstOrNull { it.number == 1 }?.numberValue ?: 0L
                             sendRemote(9, ProtoWriter().apply { varintField(1, pingValue) }.toByteArray())
                         }
-                        val protocolError = fields.firstOrNull { it.number == 3 }
-                        if (protocolError != null) {
-                            val errorFields = parseFields(protocolError.bytes ?: ByteArray(0))
-                            val errorCode = errorFields.firstOrNull { it.number == 1 }?.numberValue ?: 0L
-                            throw IllegalStateException("TV rejected remote setup (error $errorCode).")
+                        if (fields.any { it.number == 3 }) {
+                            throw IllegalStateException("TV reported a remote protocol error.")
                         }
                     }
                 } catch (_: Exception) {
