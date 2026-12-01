@@ -51,6 +51,7 @@ class MainActivity : Activity() {
         discovery = TvDiscovery(this, ::onTvFound)
 
         findViewById<Button>(R.id.scanButton).setOnClickListener { startScan() }
+        findViewById<Button>(R.id.manualIpButton).setOnClickListener { showManualIpEntry() }
         bindRemoteButtons()
         startScan()
     }
@@ -79,6 +80,39 @@ class MainActivity : Activity() {
             deviceList.addView(button)
             statusText.text = "Found ${knownHosts.size} compatible TV(s). Tap a TV to pair."
         }
+    }
+
+
+    private fun showManualIpEntry() {
+        val field = EditText(this).apply {
+            hint = "TV IP address (example: 192.168.43.120)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            maxLines = 1
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Connect by TV IP")
+            .setMessage("Use this when the hotspot or router blocks automatic discovery. Find the TV IP in its Network settings.")
+            .setView(field)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Connect", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val ip = field.text.toString().trim()
+                        val valid = runCatching {
+                            val parsed = java.net.InetAddress.getByName(ip)
+                            parsed is java.net.Inet4Address && parsed.hostAddress == ip
+                        }.getOrDefault(false)
+                        if (!valid) {
+                            field.error = "Enter a valid IPv4 address"
+                            return@setOnClickListener
+                        }
+                        dialog.dismiss()
+                        beginPairing(DiscoveredTv("Android TV", ip, 6467))
+                    }
+                }
+                dialog.show()
+            }
     }
 
     private fun beginPairing(tv: DiscoveredTv) {
