@@ -119,25 +119,26 @@ class AtvRemoteClient(context: Context) {
                 try {
                     while (!closed) {
                         val fields = readDelimited(socket.inputStream)?.let(::parseFields) ?: break
-                        val configure = fields.firstOrNull { it.number == 1 } ?: continue
-                        val configureFields = parseFields(configure.bytes ?: ByteArray(0))
-                        val supported = configureFields.firstOrNull { it.number == 1 }?.numberValue?.toInt() ?: 0
-                        active = supported and REQUESTED_FEATURES
-                        val deviceInfo = ProtoWriter().apply {
-                            stringField(1, android.os.Build.MODEL ?: "Android")
-                            stringField(2, "Android")
-                            varintField(3, 1)
-                            stringField(4, "1")
-                            stringField(5, "com.princeofworld.tvremote")
-                            stringField(6, "1.0")
-                        }.toByteArray()
-                        val configReply = ProtoWriter().apply {
-                            varintField(1, active.toLong())
-                            bytesField(2, deviceInfo)
-                        }.toByteArray()
-                        sendRemote(1, configReply)
-                        val setActive = fields.firstOrNull { it.number == 2 }
-                        if (setActive != null) {
+                        val configure = fields.firstOrNull { it.number == 1 }
+                        if (configure != null) {
+                            val configureFields = parseFields(configure.bytes ?: ByteArray(0))
+                            val supported = configureFields.firstOrNull { it.number == 1 }?.numberValue?.toInt() ?: 0
+                            active = supported and REQUESTED_FEATURES
+                            val deviceInfo = ProtoWriter().apply {
+                                stringField(1, android.os.Build.MODEL ?: "Android")
+                                stringField(2, "Android")
+                                varintField(3, 1)
+                                stringField(4, "1")
+                                stringField(5, "com.princeofworld.tvremote")
+                                stringField(6, "1.0")
+                            }.toByteArray()
+                            val configReply = ProtoWriter().apply {
+                                varintField(1, active.toLong())
+                                bytesField(2, deviceInfo)
+                            }.toByteArray()
+                            sendRemote(1, configReply)
+                        }
+                        if (fields.any { it.number == 2 }) {
                             sendRemote(2, ProtoWriter().apply { varintField(1, active.toLong()) }.toByteArray())
                         }
                         val ping = fields.firstOrNull { it.number == 8 }
