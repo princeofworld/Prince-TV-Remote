@@ -78,7 +78,7 @@ internal class HotspotIpDiscovery(
                         onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
                     } else if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
                         onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
-                    } else if (probe(candidate, 8001) && !stopped.get() && SamsungRemoteClient.isSamsung(candidate.host)) {
+                    } else if ((probe(candidate, 8001) || probe(candidate, 8002)) && !stopped.get() && SamsungRemoteClient.isSamsung(candidate.host)) {
                         onFound(DiscoveredTv("Samsung Smart TV", candidate.host, 8001, TvProtocol.SAMSUNG_TIZEN))
                     }
                 }
