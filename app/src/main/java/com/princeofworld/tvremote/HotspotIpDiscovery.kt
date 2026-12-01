@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Fallback discovery for local Wi-Fi and phone-hotspot networks where mDNS is filtered.
+ * Fallback port discovery for local Wi-Fi and phone-hotspot networks where mDNS is filtered. A reachable port is only a candidate, not proof of Android TV compatibility.
  * It probes a bounded window within each private IPv4 interface subnet for the
  * Android TV Remote v2 pairing port. Network isolation can still prevent discovery.
  */
@@ -80,7 +80,7 @@ internal class HotspotIpDiscovery(
                         // mobile data and the phone's own hotspot are active together.
                         socket.bind(InetSocketAddress(candidate.source, 0))
                         socket.connect(InetSocketAddress(candidate.host, 6467), 500)
-                        if (!stopped.get()) onFound(DiscoveredTv("Android TV (" + candidate.host + ")", candidate.host, 6467))
+                        if (!stopped.get()) onFound(DiscoveredTv("Possible Android TV (protocol check pending)", candidate.host, 6467))
                     } catch (_: Exception) {
                         // Port closed or host unreachable.
                     } finally {
