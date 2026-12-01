@@ -9,6 +9,7 @@ A native Android TV / Google TV remote using Android TV Remote Protocol v2 over 
 - Pairs through the six-character code shown by the TV.
 - Uses a per-install RSA client certificate and TLS on pairing port 6467 and remote port 6466.
 - Pins the TV certificate after successful pairing.
+- Discovers and controls Samsung Smart TVs through the local Tizen remote WebSocket API (8002 secure / 8001 legacy), with on-TV approval and a saved per-TV token.
 - Discovers Roku TVs through the Roku ECP device-info endpoint and supports D-pad, Select, Back, Home and volume commands when Roku network control is enabled.
 - Sends D-pad Up, Down, Left, Right, OK, Back, Home, Volume Up and Volume Down key events.
 - No TV-side app, ADB, cloud account or Internet service is needed; phone and TV must share the same local network.
@@ -38,6 +39,6 @@ Some routers isolate wireless clients or block multicast. In that case, TV disco
 
 ## Compatibility
 
-Implemented: brand-independent Android TV / Google TV Remote v2 support. This includes EVM-branded and Chinese-manufactured / white-label TVs only when their firmware actually provides Android TV Remote Service v2 on the local network. The app does not assume that every EVM or Chinese TV uses Android TV; models running a different OS or vendor-only protocol need a separate driver. The hotspot fallback only checks whether TCP port 6467 is reachable; it cannot identify the TV brand or prove that the service speaks Remote v2 until pairing succeeds.
+Implemented: Android TV / Google TV Remote v2, Samsung Smart TV local remote, and initial Roku ECP support. Android TV / Google TV Remote v2 is brand-independent and includes EVM-branded and Chinese-manufactured / white-label TVs only when their firmware actually provides Android TV Remote Service v2 on the local network. Samsung support requires a model/firmware that exposes its local remote WebSocket API and approval on the TV. Roku support requires ECP network control to be enabled. The app does not assume that every EVM or Chinese TV uses Android TV; models running a different OS or vendor-only protocol need a separate driver. The hotspot fallback only checks whether TCP port 6467 is reachable; it cannot identify the TV brand or prove that the service speaks Remote v2 until pairing succeeds.
 
-Not implemented yet: Samsung Tizen, LG webOS, and other vendor-specific remote protocols. Roku ECP has an initial driver, but it still requires device testing. These require separate discovery, authorization/pairing, and command drivers; they cannot be controlled by sending Android TV Remote v2 messages. A successful APK build does not replace testing against physical TVs.
+Not implemented yet: LG webOS, Fire TV, Vizio SmartCast, and other vendor-specific remote protocols. Samsung and Roku drivers still require physical-device testing across model and firmware generations. These systems require separate discovery, authorization/pairing, and command drivers; they cannot be controlled by sending Android TV Remote v2 messages. A successful APK build does not replace testing against physical TVs.
