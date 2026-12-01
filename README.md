@@ -9,6 +9,7 @@ A native Android TV / Google TV remote using Android TV Remote Protocol v2 over 
 - Pairs through the six-character code shown by the TV.
 - Uses a per-install RSA client certificate and TLS on pairing port 6467 and remote port 6466.
 - Pins the TV certificate after successful pairing.
+- Discovers Roku TVs through the Roku ECP device-info endpoint and supports D-pad, Select, Back, Home and volume commands when Roku network control is enabled.
 - Sends D-pad Up, Down, Left, Right, OK, Back, Home, Volume Up and Volume Down key events.
 - No TV-side app, ADB, cloud account or Internet service is needed; phone and TV must share the same local network.
 
