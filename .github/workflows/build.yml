@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Debug APK
+    name: Test and Build Debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,8 +28,8 @@ jobs:
           gradle-version: "8.9"
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.9
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Run protocol unit tests and build Debug APK
+        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
