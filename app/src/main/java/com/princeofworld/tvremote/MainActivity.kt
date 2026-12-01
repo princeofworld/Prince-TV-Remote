@@ -29,7 +29,7 @@ class MainActivity : Activity() {
     private var hotspotIpDiscovery: HotspotIpDiscovery? = null
     private val hotspotFallback = Runnable {
         if (!isFinishing && !isDestroyed) {
-            statusText.text = "mDNS scan running; checking the phone hotspot subnet too…"
+            statusText.text = "mDNS scan running; checking the local network too…"
             hotspotIpDiscovery?.stop()
             hotspotIpDiscovery = HotspotIpDiscovery(::onTvFound).also { it.start() }
         }
@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         hotspotIpDiscovery = null
-        statusText.text = "Searching for Android TV / Google TV on this Wi-Fi…"
+        statusText.text = "Searching for Android TV / Google TV on the connected local network…"
         discovery.start()
         // Many phone hotspots filter multicast packets; fall back to a bounded local /24 TCP probe.
         mainHandler.postDelayed(hotspotFallback, 2500)
