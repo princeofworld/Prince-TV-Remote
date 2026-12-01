@@ -107,13 +107,13 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
                 23 -> sendPointer("ENTER")
                 4 -> sendPointer("BACK")
                 3 -> sendPointer("HOME")
-                24 -> sendSsap("ssap://audio/volumeUp")
-                25 -> sendSsap("ssap://audio/volumeDown")
+                24 -> sendSsap(volumeUri(24))
+                25 -> sendSsap(volumeUri(25))
                 else -> throw IllegalArgumentException("Unsupported LG webOS key code: $keyCode")
             }
         }
 
-        private fun sendPointer(name: String) { check(pointer.send("type:button\\nname:$name\\n\\n")) { "LG webOS pointer connection is closed." } }
+        private fun sendPointer(name: String) { check(pointer.send(pointerCommand(name))) { "LG webOS pointer connection is closed." } }
 
         private fun sendSsap(uri: String) {
             val message = JSONObject().put("type", "request").put("id", "prince_command_${requestId.incrementAndGet()}").put("uri", uri).put("payload", JSONObject())
@@ -123,17 +123,15 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
         override fun close() { pointer.close(1000, "Remote closed"); control.close(1000, "Remote closed"); client.dispatcher.executorService.shutdown() }
     }
     companion object {
-        internal fun commandUri(keyCode: Int): String = when (keyCode) {
-            19 -> "ssap://com.webos.service.ime/sendUp"
-            20 -> "ssap://com.webos.service.ime/sendDown"
-            21 -> "ssap://com.webos.service.ime/sendLeft"
-            22 -> "ssap://com.webos.service.ime/sendRight"
-            23 -> "ssap://com.webos.service.ime/sendEnter"
-            4 -> "ssap://com.webos.service.ime/sendBack"
-            3 -> "ssap://system.launcher/launch"
+        internal fun pointerCommand(name: String): String {
+            require(name in setOf("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME"))
+            return "type:button\\nname:$name\\n\\n".replace("\\\\n", "\\n")
+        }
+
+        internal fun volumeUri(keyCode: Int): String = when (keyCode) {
             24 -> "ssap://audio/volumeUp"
             25 -> "ssap://audio/volumeDown"
-            else -> throw IllegalArgumentException("Unsupported LG webOS key code: $keyCode")
+            else -> throw IllegalArgumentException("Unsupported LG webOS volume key code: $keyCode")
         }
 
         internal fun registrationPayload(clientKey: String?): JSONObject {
