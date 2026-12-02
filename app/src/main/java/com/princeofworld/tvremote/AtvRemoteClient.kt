@@ -143,12 +143,19 @@ class AtvRemoteClient(context: Context) {
                             }.toByteArray()
                             sendRemote(1, configReply)
                         }
-                        // SET_ACTIVE (field 2) confirms that negotiated features are prepared.
-                        // There is no separate REMOTE_START in this protocol; field 40 is Power.
+                        // The TV's SET_ACTIVE (field 2) is an empty notification.
+                        // The phone must reply with the negotiated feature bitmask; an empty
+                        // reply leaves some Android TV Remote Service versions waiting forever.
                         if (fields.any { it.number == 2 }) {
-                            // TV -> phone SET_ACTIVE is an empty notification. The phone
-                            // acknowledges readiness with an empty phone -> TV SET_ACTIVE.
-                            sendRemote(2, ByteArray(0))
+                            val activeReply = ProtoWriter().apply {
+                                varintField(1, active.toLong())
+                            }.toByteArray()
+                            sendRemote(2, activeReply)
+                            ready.countDown()
+                        }
+                        // Older Remote Service versions also emit REMOTE_START (field 40)
+                        // after activation. Treat it as a valid readiness notification too.
+                        if (fields.any { it.number == 40 }) {
                             ready.countDown()
                         }
                         val ping = fields.firstOrNull { it.number == 8 }
