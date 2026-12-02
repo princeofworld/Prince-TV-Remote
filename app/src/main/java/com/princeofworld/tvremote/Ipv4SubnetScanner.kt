@@ -22,7 +22,7 @@ object Ipv4SubnetScanner {
         val mask = (0xffffffffL shl hostBits) and 0xffffffffL
         val networkValue = ipValue and mask
         val ownHostOffset = ipValue - networkValue
-        val scanCount = minOf(hostCount, 1022L)
+        val scanCount = minOf(hostCount, 1023L)
         val firstOffset = if (hostCount <= 1022L) {
             1L
         } else {
