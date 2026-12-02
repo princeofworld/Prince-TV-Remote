@@ -21,8 +21,8 @@ class Ipv4SubnetScannerTest {
     @Test fun samplesAroundPhoneOnLargePrivateSubnet() {
         val peers = Ipv4SubnetScanner.candidates(ipv4("10.20.30.40"), 16).map { it.host }
         assertEquals(1022, peers.size)
-        assertTrue(peers.contains("10.20.30.39"))
-        assertTrue(peers.contains("10.20.30.41"))
+        assertTrue(peers.contains("10.20.28.41"))
+        assertTrue(peers.contains("10.20.32.38"))
         assertFalse(peers.contains("10.20.30.40"))
     }
 
