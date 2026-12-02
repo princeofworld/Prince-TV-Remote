@@ -8,7 +8,7 @@ import java.net.InetAddress
  * The local interface address is excluded. Large subnets are sampled around
  * the phone's own address to avoid scanning thousands of unrelated hosts.
  */
-internal object Ipv4SubnetScanner {
+object Ipv4SubnetScanner {
     data class Candidate(val host: String, val source: Inet4Address)
 
     fun candidates(address: Inet4Address, prefixLength: Int): List<Candidate> {
