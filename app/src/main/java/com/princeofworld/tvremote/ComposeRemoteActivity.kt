@@ -108,7 +108,7 @@ class ComposeRemoteActivity : ComponentActivity() {
                     devices = discovered,
                     onSelectDevice = ::connect,
                     onManualIp = ::manualIp,
-                    onDismissPair = { pairingHost = null; pin = ""; pairError = null },
+                    onDismissPair = ::cancelPairing,
                     pairingHost = pairingHost,
                     pin = pin,
                     onPinChange = { pin = it.take(6) },
@@ -121,14 +121,14 @@ class ComposeRemoteActivity : ComponentActivity() {
 
     private fun scan() {
         generation.incrementAndGet()
-        closeSessions()
-        selected = null
+        pendingPairing?.close()
+        pendingPairing = null
         discovered.clear()
         scanning = true
+        stopDiscovery()
         mainHandler.removeCallbacks(scanTimeout)
         mainHandler.postDelayed(scanTimeout, 15_000)
         status = "Searching Android / Google TV, Samsung, LG webOS and Roku…"
-        stopDiscovery()
         val manager = getSystemService(Context.NSD_SERVICE) as NsdManager
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         nsd = manager
@@ -209,6 +209,16 @@ class ComposeRemoteActivity : ComponentActivity() {
     }
 
     @Volatile private var pendingPairing: AtvRemoteClient.Pairing? = null
+
+    private fun cancelPairing() {
+        generation.incrementAndGet()
+        pendingPairing?.close()
+        pendingPairing = null
+        pairingHost = null
+        pin = ""
+        pairError = null
+        status = "Pairing cancelled. Connect to a TV to use the remote."
+    }
 
     private fun finishPairing() {
         val pairing = pendingPairing ?: run { pairError = "Start pairing again."; return }
