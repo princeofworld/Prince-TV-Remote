@@ -20,7 +20,7 @@ import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 
 /** LG webOS SSAP remote. First registration requires the user to approve the prompt on the TV. */
-internal class LgWebOsRemoteClient(context: Context, private val host: String) {
+internal class LgWebOsRemoteClient(context: Context, private val host: String, private val credentialHost: String = host) {
     private val preferences = context.applicationContext.getSharedPreferences("tv_remote", Context.MODE_PRIVATE)
 
     fun connect(): Session {
@@ -29,6 +29,9 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
         return connectOnPort(3000, false, savedKey)
             ?: throw IllegalStateException("LG webOS did not complete registration. Approve the connection prompt on the TV and check local network access.")
     }
+
+    fun pairedDeviceId(): String? = preferences.getString("lg_webos_key_${host}", null)
+        ?.let { java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
 
     private fun connectOnPort(port: Int, secure: Boolean, savedKey: String?): Session? {
         val trustManager = object : X509TrustManager {
