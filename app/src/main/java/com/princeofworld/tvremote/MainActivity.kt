@@ -227,7 +227,7 @@ class MainActivity : Activity() {
         lgSession?.close()
         lgSession = null
         selectedTv = null
-        remotePanel.visibility = View.GONE
+        remotePanel.visibility = View.VISIBLE
 
         knownHosts.clear()
         deviceList.removeAllViews()
@@ -325,7 +325,7 @@ class MainActivity : Activity() {
                 } catch (error: Exception) {
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
-                        remotePanel.visibility = View.GONE
+                        remotePanel.visibility = View.VISIBLE
                         statusText.text = "Roku connection failed: " + (error.message ?: "Check Roku network access.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
@@ -455,6 +455,7 @@ class MainActivity : Activity() {
     }
 
     private fun bindRemoteButtons() {
+        findViewById<Button>(R.id.powerButton).setOnClickListener { sendKey(26) }
         findViewById<Button>(R.id.upButton).setOnClickListener { sendKey(19) }
         findViewById<Button>(R.id.downButton).setOnClickListener { sendKey(20) }
         findViewById<Button>(R.id.leftButton).setOnClickListener { sendKey(21) }
@@ -497,7 +498,7 @@ class MainActivity : Activity() {
                         statusText.text = "Samsung remote command failed: " + (error.message ?: "Reconnect to the TV.")
                         samsungSession?.close()
                         samsungSession = null
-                        remotePanel.visibility = View.GONE
+                        remotePanel.visibility = View.VISIBLE
                     }
                 }
             }
@@ -510,7 +511,7 @@ class MainActivity : Activity() {
                 try { lg.sendKey(keyCode) }
                 catch (error: Exception) { mainHandler.post {
                     statusText.text = "LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV.")
-                    lgSession?.close(); lgSession = null; remotePanel.visibility = View.GONE
+                    lgSession?.close(); lgSession = null; remotePanel.visibility = View.VISIBLE
                 } }
             }
             return
@@ -526,7 +527,7 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 mainHandler.post {
                     statusText.text = "Remote disconnected: ${error.message ?: "Reconnect and pair again."}"
-                    remotePanel.visibility = View.GONE
+                    remotePanel.visibility = View.VISIBLE
                     remoteSession?.close()
                     remoteSession = null
                 }
