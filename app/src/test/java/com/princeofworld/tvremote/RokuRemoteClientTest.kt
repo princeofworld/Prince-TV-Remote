@@ -45,4 +45,16 @@ class RokuRemoteClientTest {
 
         assertFalse(RokuRemoteClient.isRokuDeviceInfo(xml))
     }
+    @Test
+    fun extractsStableSerialNumberForAutoReconnect() {
+        val xml = "<device-info><vendor-name>Roku</vendor-name><is-tv>true</is-tv><serial-number>ABC12345</serial-number></device-info>"
+        assertTrue(RokuRemoteClient.deviceIdentityFromXml(xml) == "roku:ABC12345")
+    }
+
+    @Test
+    fun fallsBackToUdnWhenSerialNumberIsMissing() {
+        val xml = "<device-info><vendor-name>Roku</vendor-name><is-tv>true</is-tv><udn>uuid:roku-device-1</udn></device-info>"
+        assertTrue(RokuRemoteClient.deviceIdentityFromXml(xml) == "roku:uuid:roku-device-1")
+    }
+
 }
