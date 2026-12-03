@@ -96,16 +96,7 @@ class MainActivity : ComponentActivity() {
                 onSubmitPin = { code -> submitPairingCode(code) },
                 onCancelPairing = { pendingPairing?.close(); pendingPairing = null; pairingTvName = null; pairingError = null; statusText.text = "Pairing cancelled." },
                 onRemoteKey = { keyCode -> sendKey(keyCode) },
-                onLaunchApp = { packageName ->
-                    when (packageName) {
-                        "com.google.android.youtube.tv" -> launchTvApp("com.google.android.youtube.tv", "com.google.android.youtube", "YouTube")
-                        "com.android.vending" -> launchTvApp("com.android.vending", "Play Store")
-                        "com.android.chrome" -> launchTvApp("com.android.chrome", "Chrome")
-                        "com.netflix.ninja" -> launchTvApp("com.netflix.ninja", "com.netflix.mediaclient", "Netflix")
-                        "com.instagram.android" -> launchTvApp("com.instagram.android", "Instagram")
-                        else -> Unit
-                    }
-                },
+                onLaunchApp = { appName -> launchTvApp(appName) },
                 onBack = { sendKey(4) },
                 onHome = { sendKey(3) },
                 onSettings = { showAboutDeveloper() }
@@ -500,12 +491,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun launchTvApp(vararg packageNames: String) {
-        for (packageName in packageNames.dropLast(1)) {
-            val intent = packageManager.getLaunchIntentForPackage(packageName)
-            if (intent != null && runCatching { startActivity(intent) }.isSuccess) return
+    /** Sends a DIAL launch request to the selected TV over the local Wi-Fi network. */
+    private fun launchTvApp(appName: String) {
+        if (!connectionReady) {
+            Toast.makeText(this, "Please connect to TV first via Wi-Fi", Toast.LENGTH_SHORT).show()
+            return
         }
-        Toast.makeText(this, "${packageNames.last()} is not installed or cannot be launched on this TV.", Toast.LENGTH_SHORT).show()
+        val tv = selectedTv ?: return
+        worker.execute {
+            val result = runCatching { DialRemoteClient(tv.host).launchApp(appName) }
+            mainHandler.post {
+                result.onFailure { error ->
+                    Toast.makeText(
+                        this,
+                        "TV could not launch $appName: ${error.message ?: "App may not be supported"}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
     }
 
     private fun sendKey(keyCode: Int) {
