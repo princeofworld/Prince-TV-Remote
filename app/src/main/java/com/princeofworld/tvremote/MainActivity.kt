@@ -30,6 +30,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,12 +99,38 @@ class MainActivity : ComponentActivity() {
         discovery = TvDiscovery(this, ::onTvFound)
         setContent {
             MaterialTheme {
-                Scaffold(
-                    containerColor = Color(0xFF0F1318),
-                    bottomBar = { RemoteBottomBar(onBack = { sendKey(4) }, onHome = { sendKey(3) }, onSettings = { showAboutDeveloper() }) }
-                ) { innerPadding ->
+                Box(Modifier.fillMaxSize().background(Color(0xFF0F1318))) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        RemoteHeader(onConnect = { showConnectionOptions() }, status = "●  NOT CONNECTED")
+                        ComposeText("REMOTE CONTROL", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 12.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            RemoteSidePill(title = "VOLUME", up = "+", down = "−", onUp = { sendKey(24) }, onDown = { sendKey(25) }, onMute = { sendKey(164) })
+                            ComposeDpad(onUp = { sendKey(19) }, onDown = { sendKey(20) }, onLeft = { sendKey(21) }, onRight = { sendKey(22) }, onOk = { sendKey(23) })
+                            RemoteSidePill(title = "CHANNEL", up = "+", down = "−", onUp = { sendKey(166) }, onDown = { sendKey(167) }, onMute = null)
+                        }
+                        ComposeText("QUICK LAUNCH", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start).padding(top = 22.dp, bottom = 10.dp))
+                        QuickLaunchRow(
+                            apps = listOf(TVApp.YOUTUBE, TVApp.PLAY_STORE, TVApp.CHROME),
+                            onLaunch = { launchTvApp(it) }
+                        )
+                        QuickLaunchRow(
+                            apps = listOf(TVApp.NETFLIX, TVApp.INSTAGRAM),
+                            onLaunch = { launchTvApp(it) }
+                        )
+                        ComposeText("Prince  •  7842374273", color = Color(0xFF70869B), modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                    }
+                    RemoteBottomBar(
+                        onBack = { sendKey(4) },
+                        onHome = { sendKey(3) },
+                        onSettings = { showAboutDeveloper() },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                    // Keep the legacy view hierarchy initialized for discovery/pairing dialogs and status callbacks.
                     AndroidView(
-                        modifier = Modifier.fillMaxSize().padding(innerPadding),
+                        modifier = Modifier.size(1.dp).alpha(0f),
                         factory = { context ->
                             val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null, false)
                             statusText = root.findViewById(R.id.statusText)
@@ -594,7 +631,85 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit) {
+@Composable
+private fun RemoteHeader(onConnect: () -> Unit, status: String) {
+    Row(
+        Modifier.fillMaxWidth().background(Color(0xFF17212D), RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF25485A), RoundedCornerShape(18.dp)).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            ComposeText("♛  Prince TV Remote", color = Color.White, fontWeight = FontWeight.Bold)
+            ComposeText(status, color = Color(0xFFFFB86B), modifier = Modifier.padding(top = 4.dp))
+        }
+        NeonAction("CONNECT", onConnect, Color(0xFF1D5960))
+    }
+}
+
+@Composable
+private fun ComposeDpad(onUp: () -> Unit, onDown: () -> Unit, onLeft: () -> Unit, onRight: () -> Unit, onOk: () -> Unit) {
+    Box(
+        Modifier.size(220.dp).background(Color(0xFF172331), CircleShape).border(2.dp, Color(0xFF39D8E8), CircleShape).padding(12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.size(76.dp).background(Color(0xFF0F1318), CircleShape).border(1.dp, Color(0xFF3B7180), CircleShape).clickable(onClick = onOk), contentAlignment = Alignment.Center) {
+            ComposeText("OK", color = Color.White, fontWeight = FontWeight.ExtraBold)
+        }
+        DpadKey("▲", Modifier.align(Alignment.TopCenter), onUp)
+        DpadKey("▼", Modifier.align(Alignment.BottomCenter), onDown)
+        DpadKey("◀", Modifier.align(Alignment.CenterStart), onLeft)
+        DpadKey("▶", Modifier.align(Alignment.CenterEnd), onRight)
+    }
+}
+
+@Composable
+private fun DpadKey(label: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.size(48.dp).background(Color(0xFF203344), CircleShape).border(1.dp, Color(0xFF37C8D8), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        ComposeText(label, color = Color(0xFFEAFBFF), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun RemoteSidePill(title: String, up: String, down: String, onUp: () -> Unit, onDown: () -> Unit, onMute: (() -> Unit)?) {
+    Column(
+        Modifier.width(58.dp).background(Color(0xFF172331), RoundedCornerShape(28.dp)).border(1.dp, Color(0xFF2B8793), RoundedCornerShape(28.dp)).padding(vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ComposeText(title, color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold)
+        PillKey(up, onUp)
+        PillKey(down, onDown)
+        if (onMute != null) PillKey("M", onMute)
+    }
+}
+
+@Composable
+private fun PillKey(label: String, onClick: () -> Unit) {
+    Box(Modifier.size(width = 42.dp, height = 48.dp).background(Color(0xFF263B4B), RoundedCornerShape(18.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        ComposeText(label, color = Color.White, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun QuickLaunchRow(apps: List<TVApp>, onLaunch: (TVApp) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        apps.forEach { app ->
+            Box(Modifier.weight(1f).height(62.dp).background(Color(0xFF182838), RoundedCornerShape(15.dp)).border(1.dp, Color(0xFF285666), RoundedCornerShape(15.dp)).clickable { onLaunch(app) }, contentAlignment = Alignment.Center) {
+                ComposeText(app.label, color = Color.White, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (apps.size == 2) Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun NeonAction(label: String, onClick: () -> Unit, fill: Color = Color(0xFF203747)) {
+    Box(Modifier.background(fill, RoundedCornerShape(24.dp)).border(1.dp, Color(0xFF42D5E6), RoundedCornerShape(24.dp)).clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+        ComposeText(label, color = Color.White, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     Surface(color = Color(0xFF0F1318), shadowElevation = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 42.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             BottomNavButton("←", onBack)
