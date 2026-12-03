@@ -66,6 +66,10 @@ fun PrinceRemoteScreen(
     onWifi: () -> Unit,
     onScan: () -> Unit,
     onSelectTv: (DiscoveredTv) -> Unit,
+    pairingTvName: String?,
+    pairingError: String?,
+    onSubmitPin: (String) -> Unit,
+    onCancelPairing: () -> Unit,
     onRemoteKey: (Int) -> Unit,
     onLaunchApp: (String) -> Unit,
     onBack: () -> Unit,
@@ -74,6 +78,7 @@ fun PrinceRemoteScreen(
     modifier: Modifier = Modifier
 ) {
     var showConnectionSheet by remember { mutableStateOf(false) }
+    var pinCode by remember(pairingTvName) { mutableStateOf("") }
     val context = LocalContext.current
 
     MaterialTheme {
@@ -156,6 +161,34 @@ fun PrinceRemoteScreen(
                 NeonButton("⚙", Muted, onSettings, Modifier.size(54.dp))
             }
         }
+    }
+
+    if (pairingTvName != null) {
+        AlertDialog(
+            onDismissRequest = onCancelPairing,
+            containerColor = Slate,
+            title = { Text("Pair with $pairingTvName", color = Color.White) },
+            text = {
+                Column {
+                    Text("Enter the six-character code displayed on your TV.", color = Muted)
+                    OutlinedTextField(
+                        value = pinCode,
+                        onValueChange = { pinCode = it.take(6).uppercase() },
+                        singleLine = true,
+                        label = { Text("TV pairing code") }
+                    )
+                    if (pairingError != null) {
+                        Text(pairingError, color = Red, fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onSubmitPin(pinCode) }) { Text("Pair", color = Mint) }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelPairing) { Text("Cancel", color = Muted) }
+            }
+        )
     }
 
     if (showConnectionSheet) {
