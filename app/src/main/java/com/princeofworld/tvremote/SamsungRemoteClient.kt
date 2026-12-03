@@ -129,6 +129,13 @@ internal class SamsungRemoteClient(context: Context, private val host: String) {
     }
 
     companion object {
+        /** Prefer the secure Samsung channel, falling back to legacy plain WebSocket. */
+        internal fun preferredApiPort(secureReachable: Boolean, plainReachable: Boolean): Int? = when {
+            secureReachable -> 8002
+            plainReachable -> 8001
+            else -> null
+        }
+
         internal fun keyName(keyCode: Int): String = when (keyCode) {
             19 -> "KEY_UP"
             20 -> "KEY_DOWN"
