@@ -61,7 +61,10 @@ class MainActivity : Activity() {
         if (!isFinishing && !isDestroyed) {
             statusText.text = if (autoReconnectTarget != null) "•  CONNECTING..." else "mDNS scan running; checking the local network too…"
             hotspotIpDiscovery?.stop()
-            hotspotIpDiscovery = HotspotIpDiscovery(::onTvFound).also { it.start() }
+            val pairedTarget = autoReconnectTarget
+            hotspotIpDiscovery = HotspotIpDiscovery(::onTvFound).also { scanner ->
+                if (pairedTarget != null) scanner.startFor(pairedTarget.protocol) else scanner.start()
+            }
         }
     }
     private lateinit var statusText: TextView
@@ -208,7 +211,7 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(hotspotFallback)
         mainHandler.postDelayed(hotspotFallback, 900)
         mainHandler.removeCallbacks(autoReconnectTimeout)
-        mainHandler.postDelayed(autoReconnectTimeout, 25_000)
+        mainHandler.postDelayed(autoReconnectTimeout, 10_000)
     }
 
     private fun finishAutoReconnect(tv: DiscoveredTv, saved: PairedTv, identity: String) {
