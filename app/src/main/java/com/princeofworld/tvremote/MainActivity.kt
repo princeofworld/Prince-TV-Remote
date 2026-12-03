@@ -404,6 +404,9 @@ class MainActivity : ComponentActivity() {
         val attempt = connectionGeneration.incrementAndGet()
         selectedTv = tv
         wasConnected = false
+        hotspotIpDiscovery?.stop()
+        hotspotIpDiscovery = null
+        discovery.stop()
         connectionUiStatus.value = "Connecting"
         setConnectionDetail("Connecting to ${tv.host}…")
         remoteSession?.close()
@@ -638,7 +641,10 @@ class MainActivity : ComponentActivity() {
                     RokuRemoteClient(tv.host).sendAndroidKey(keyCode)
                 } catch (error: Exception) {
                     mainHandler.post {
+                        wasConnected = false
+                        connectionUiStatus.value = "Disconnected"
                         setConnectionDetail("Roku remote command failed: " + (error.message ?: "Check Roku network access."))
+                        scheduleKnownTvReconnect(2_000)
                     }
                 }
             }
@@ -661,6 +667,7 @@ class MainActivity : ComponentActivity() {
                         setConnectionDetail("Samsung remote command failed: " + (error.message ?: "Reconnect to the TV."))
                         samsungSession?.close()
                         samsungSession = null
+                        scheduleKnownTvReconnect(2_000)
                     }
                 }
             }
@@ -676,6 +683,7 @@ class MainActivity : ComponentActivity() {
 
                     connectionUiStatus.value = "Disconnected"
                         setConnectionDetail("LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV."))
+                    scheduleKnownTvReconnect(2_000)
                 } }
             }
             return
@@ -696,6 +704,7 @@ class MainActivity : ComponentActivity() {
                         setConnectionDetail("Remote disconnected: ${error.message ?: "Reconnect and pair again."}")
                     remoteSession?.close()
                     remoteSession = null
+                    scheduleKnownTvReconnect(2_000)
                 }
             }
         }
