@@ -28,8 +28,22 @@ jobs:
           gradle-version: "8.11.1"
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.11.1
-      - name: Run protocol unit tests and build Debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+      - name: Verify remote buttons do not launch local phone intents
+        run: |
+          if grep -R -nE 'startActivity\\(|Intent\\.ACTION_VIEW' app/src/main/java; then
+            echo "Local phone intents are not allowed in remote-control actions."
+            exit 1
+          fi
+      - name: Run protocol unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Run Compose UI instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:

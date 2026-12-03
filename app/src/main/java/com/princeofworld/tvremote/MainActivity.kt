@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -52,14 +53,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text as ComposeText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN, LG_WEBOS }
 
@@ -74,7 +80,8 @@ class MainActivity : ComponentActivity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val connectionUiStatus = mutableStateOf("Disconnected")
+    private val _connectionStatus = MutableStateFlow("NOT CONNECTED")
+    private val connectionStatus: StateFlow<String> = _connectionStatus.asStateFlow()
     private val connectionDetail = mutableStateOf("Connect to a TV over Wi-Fi or enter its IP address.")
     private val connectivityManager by lazy { getSystemService(ConnectivityManager::class.java) }
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -135,29 +142,34 @@ class MainActivity : ComponentActivity() {
                                 .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            RemoteHeader(onConnect = { showConnectionOptions() }, onManualConnect = { showManualIpEntry() }, status = connectionUiStatus.value)
+                            RemoteHeader(onConnect = { showConnectionOptions() }, onManualConnect = { showManualIpEntry() }, status = connectionStatus.collectAsState().value)
                             ComposeText("REMOTE CONTROL", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
                             NeonDivider()
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RemoteSidePill("VOLUME", "VOL +", "VOL −", { sendKey(24) }, { sendKey(25) })
                                 ComposeDpad(
                                     onUp = { sendKey(19) }, onDown = { sendKey(20) },
                                     onLeft = { sendKey(21) }, onRight = { sendKey(22) },
                                     onOk = { sendKey(23) }
                                 )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RemoteSidePill("VOLUME", "VOL +", "VOL −", { sendKey(24) }, { sendKey(25) })
+                                MuteControl(onMute = { sendKey(164) }, modifier = Modifier.padding(horizontal = 18.dp))
                                 RemoteSidePill("CHANNEL", "CH +", "CH −", { sendKey(166) }, { sendKey(167) })
                             }
-                            MuteControl(onMute = { sendKey(164) }, modifier = Modifier.padding(top = 8.dp))
                             ComposeText("QUICK LAUNCH", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
                                 modifier = Modifier.align(Alignment.Start).padding(top = 18.dp, bottom = 8.dp))
                             NeonDivider()
-                            QuickLaunchRow(listOf(TVApp.YOUTUBE, TVApp.PLAY_STORE, TVApp.CHROME)) { launchTvApp(it) }
-                            QuickLaunchRow(listOf(TVApp.NETFLIX, TVApp.INSTAGRAM)) { launchTvApp(it) }
+                            QuickLaunchRow(listOf(TVApp.YOUTUBE, TVApp.PLAY_STORE, TVApp.CHROME, TVApp.NETFLIX, TVApp.INSTAGRAM)) { launchTvApp(it) }
                         }
 
 
@@ -382,10 +394,7 @@ class MainActivity : ComponentActivity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val ip = field.text.toString().trim()
-                val valid = runCatching {
-                    val parsed = java.net.InetAddress.getByName(ip)
-                    parsed is java.net.Inet4Address && parsed.hostAddress == ip
-                }.getOrDefault(false)
+                val valid = TvIpAddressValidator.isValidIpv4(ip)
                 if (!valid) { field.error = "Enter a valid IPv4 address"; return@setOnClickListener }
                 val protocol = protocols[selected]
                 val port = when (protocol) {
@@ -826,8 +835,8 @@ private fun RemoteHeader(onConnect: () -> Unit, onManualConnect: () -> Unit, sta
         Column {
             ComposeText("♛  Prince TV Remote", color = Color.White, fontWeight = FontWeight.Bold)
             val statusColor = when {
-                status.startsWith("Connected:") -> Color(0xFF5CE4C7)
-                status == "Connecting" -> Color(0xFFFFB86B)
+                status.startsWith("CONNECTED:") -> Color(0xFF5CE4C7)
+                status == "CONNECTING..." -> Color(0xFFFFB86B)
                 else -> Color(0xFF9AA9BA)
             }
             ComposeText("●  $status", color = statusColor, modifier = Modifier.padding(top = 4.dp))
@@ -842,7 +851,7 @@ private fun RemoteHeader(onConnect: () -> Unit, onManualConnect: () -> Unit, sta
 @Composable
 private fun ComposeDpad(onUp: () -> Unit, onDown: () -> Unit, onLeft: () -> Unit, onRight: () -> Unit, onOk: () -> Unit) {
     Box(
-        Modifier.size(220.dp)
+        Modifier.size(220.dp).testTag("remote-dpad")
             .background(Brush.radialGradient(listOf(Color(0xFF254B5A), Color(0xFF172331), Color(0xFF101923))), CircleShape)
             .border(2.dp, Color(0xFF39D8E8), CircleShape)
             .padding(12.dp),
@@ -868,7 +877,7 @@ private fun DpadKey(label: String, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun RemoteSidePill(title: String, up: String, down: String, onUp: () -> Unit, onDown: () -> Unit) {
     Column(
-        Modifier.width(56.dp).background(Color(0xFF14232F), RoundedCornerShape(26.dp))
+        Modifier.width(56.dp).testTag(if (title == "VOLUME") "volume-pill" else "channel-pill").background(Color(0xFF14232F), RoundedCornerShape(26.dp))
             .border(1.dp, Color(0xFF35C9D8), RoundedCornerShape(26.dp))
             .padding(horizontal = 3.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -882,7 +891,7 @@ private fun RemoteSidePill(title: String, up: String, down: String, onUp: () -> 
 
 @Composable
 private fun MuteControl(onMute: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier.testTag("mute-control"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Box(
             Modifier.size(48.dp).background(
                 Brush.radialGradient(listOf(Color(0xFF244B5A), Color(0xFF14232F))),
@@ -929,7 +938,7 @@ private fun QuickLaunchRow(apps: List<TVApp>, onLaunch: (TVApp) -> Unit) {
                 TVApp.INSTAGRAM -> "◎"
             }
             Column(
-                Modifier.weight(1f).height(66.dp)
+                Modifier.weight(1f).height(66.dp).testTag("quick-launch-${app.name.lowercase()}")
                     .background(Brush.verticalGradient(listOf(Color(0xFF1B3040), Color(0xFF14212D))), RoundedCornerShape(14.dp))
                     .border(1.dp, Color(0xFF2B7785), RoundedCornerShape(14.dp))
                     .clickable { onLaunch(app) }.padding(vertical = 7.dp),
@@ -953,8 +962,8 @@ private fun NeonAction(label: String, onClick: () -> Unit, fill: Color = Color(0
 
 @Composable
 private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier, color = Color(0xFF0F1318), shadowElevation = 12.dp) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 42.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Surface(modifier = modifier.navigationBarsPadding().testTag("remote-bottom-bar"), color = Color(0xFF0F1318), shadowElevation = 12.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             BottomNavButton("←", "Back", onBack)
             BottomNavButton("⌂", "Home", onHome)
             BottomNavButton("⚙", "Settings", onSettings)
@@ -964,7 +973,7 @@ private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: 
 
 @Composable
 private fun BottomNavButton(symbol: String, label: String, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.testTag("bottom-${label.lowercase()}").clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(48.dp).background(Color(0xFF182335), CircleShape).border(1.dp, Color(0xFF4DD8E8), CircleShape), contentAlignment = Alignment.Center) {
             ComposeText(symbol, color = Color(0xFFB8C8E0), fontWeight = FontWeight.SemiBold)
         }
