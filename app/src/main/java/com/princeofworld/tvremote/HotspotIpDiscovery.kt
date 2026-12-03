@@ -55,7 +55,7 @@ internal class HotspotIpDiscovery(
             val iterator = candidates.iterator()
             while (iterator.hasNext() && !stopped.get()) {
                 var submitted = 0
-                while (iterator.hasNext() && submitted < 32 && !stopped.get()) {
+                while (iterator.hasNext() && submitted < 24 && !stopped.get()) {
                     val candidate = iterator.next()
                     completion.submit {
                         if (stopped.get()) return@submit
