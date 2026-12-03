@@ -6,23 +6,7 @@ import java.net.URL
 /** Roku External Control Protocol client. Network access must be enabled on the TV. */
 internal class RokuRemoteClient(private val host: String) {
     fun sendAndroidKey(keyCode: Int) {
-        val key = when (keyCode) {
-            19 -> "Up"
-            20 -> "Down"
-            21 -> "Left"
-            22 -> "Right"
-            23 -> "Select"
-            4 -> "Back"
-            3 -> "Home"
-            24 -> "VolumeUp"
-            25 -> "VolumeDown"
-            26 -> "PowerOff"
-            164 -> "VolumeMute"
-            166 -> "ChannelUp"
-            167 -> "ChannelDown"
-            else -> throw IllegalArgumentException("Unsupported Roku key code: $keyCode")
-        }
-        request("POST", "/keypress/$key")
+        request("POST", "/keypress/${keyName(keyCode)}")
     }
 
     private fun request(method: String, path: String): String {
@@ -42,6 +26,23 @@ internal class RokuRemoteClient(private val host: String) {
     }
 
     companion object {
+        internal fun keyName(keyCode: Int): String = when (keyCode) {
+            19 -> "Up"
+            20 -> "Down"
+            21 -> "Left"
+            22 -> "Right"
+            23 -> "Select"
+            4 -> "Back"
+            3 -> "Home"
+            24 -> "VolumeUp"
+            25 -> "VolumeDown"
+            26 -> "PowerOff"
+            164 -> "VolumeMute"
+            166 -> "ChannelUp"
+            167 -> "ChannelDown"
+            else -> throw IllegalArgumentException("Unsupported Roku key code: $keyCode")
+        }
+
         /**
          * Roku ECP /query/device-info identifies the manufacturer with <vendor-name>Roku</vendor-name>.
          * It does not guarantee a <device-type>Roku</device-type> element, so checking only that
