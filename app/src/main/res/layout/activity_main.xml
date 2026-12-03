@@ -16,36 +16,40 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Prince"
-                android:textColor="#14213D"
-                android:textSize="26sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Prince"
+                    android:textColor="#14213D"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/wifiButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:minWidth="88dp"
+                    android:text="⌁ Wi-Fi"
+                    android:textAllCaps="false" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/statusText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Searching for Android TV / Google TV…"
+                android:text="Tap Wi-Fi to discover TVs on the same Wi-Fi or phone hotspot."
                 android:textColor="#526078"
                 android:textSize="14sp" />
 
-            <Button
-                android:id="@+id/scanButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Scan Wi-Fi again" />
 
-            <Button
-                android:id="@+id/manualIpButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Connect using TV IP" />
 
             <TextView
                 android:layout_width="match_parent"
