@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: Test and Build Debug APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
         run: gradle wrapper --gradle-version 8.11.1
       - name: Verify remote buttons do not launch local phone intents
         run: |
-          if grep -R -nE 'startActivity\(|Intent\.ACTION_VIEW' app/src/main/java; then
+          if grep -R -nE 'startActivity\\(|Intent\\.ACTION_VIEW' app/src/main/java; then
             echo "Local phone intents are not allowed in remote-control actions."
             exit 1
           fi
