@@ -5,6 +5,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -66,6 +68,8 @@ private val Amber = Color(0xFFFFC44D)
 class ComposeRemoteActivity : ComponentActivity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val generation = AtomicInteger(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val scanTimeout = Runnable { scanning = false; if (discovered.isEmpty()) status = "No TV found yet. Check same Wi-Fi/hotspot and keep the TV awake." }
     private val discovered = mutableStateListOf<DiscoveredTv>()
     private var status by mutableStateOf("Searching for TVs on this Wi-Fi…")
     private var scanning by mutableStateOf(false)
@@ -121,6 +125,8 @@ class ComposeRemoteActivity : ComponentActivity() {
         selected = null
         discovered.clear()
         scanning = true
+        mainHandler.removeCallbacks(scanTimeout)
+        mainHandler.postDelayed(scanTimeout, 15_000)
         status = "Searching Android / Google TV, Samsung, LG webOS and Roku…"
         stopDiscovery()
         val manager = getSystemService(Context.NSD_SERVICE) as NsdManager
@@ -159,6 +165,7 @@ class ComposeRemoteActivity : ComponentActivity() {
             status = "Found ${discovered.size} TV candidate(s). Pair to confirm compatibility."
         }
         scanning = false
+        mainHandler.removeCallbacks(scanTimeout)
     }
 
     private fun connect(tv: DiscoveredTv) {
@@ -267,6 +274,7 @@ class ComposeRemoteActivity : ComponentActivity() {
     private fun stopDiscovery() {
         listener?.let { l -> nsd?.let { manager -> runCatching { manager.stopServiceDiscovery(l) } } }
         listener = null
+        mainHandler.removeCallbacks(scanTimeout)
         multicast?.let { if (it.isHeld) runCatching { it.release() } }
         multicast = null
         hotspot?.stop()
