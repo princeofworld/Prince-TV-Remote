@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="prince_launcher_background">#0B0F19</color>
+    <color name="slate_dark">#0F1318</color>
+    <color name="prince_launcher_background">#0F1318</color>
 </resources>
