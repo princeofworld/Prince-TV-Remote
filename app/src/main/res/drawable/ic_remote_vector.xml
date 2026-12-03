@@ -4,7 +4,8 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Adaptive-icon safe zone: all foreground artwork stays inside the central 66dp area. -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.78" android:scaleY="0.78">
+    <!-- Scaled into the adaptive icon safe area with generous outer padding. -->
     <path
         android:fillColor="#0F1318"
         android:pathData="M34,17 L74,17 Q83,17 83,26 L83,82 Q83,91 74,91 L34,91 Q25,91 25,82 L25,26 Q25,17 34,17 Z"
@@ -43,4 +44,5 @@
                           M59,80 Q59,77 62,77 L68,77 Q71,77 71,80 L71,83 Q71,86 68,86 L62,86 Q59,86 59,83 Z"
         android:strokeColor="#00E5FF"
         android:strokeWidth="1.3" />
+    </group>
 </vector>
