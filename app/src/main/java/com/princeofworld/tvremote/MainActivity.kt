@@ -26,6 +26,8 @@ import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
@@ -478,7 +480,7 @@ class MainActivity : Activity() {
                     pendingPairing = null
                     pairingTvName = null
                     pairingError = null
-                    statusText.text = "Connected to \${selectedTv?.name ?: "TV"}. Remote is ready."
+                    statusText.text = "Connected to ${selectedTv?.name ?: "TV"}. Remote is ready."
                     connectionReady = true
                     composeConnected = true
                     Toast.makeText(this, "TV paired successfully", Toast.LENGTH_SHORT).show()
@@ -489,7 +491,7 @@ class MainActivity : Activity() {
                     pendingPairing = null
                     pairingTvName = null
                     pairingError = null
-                    statusText.text = "Pairing failed: \${error.message ?: "Unknown error"}"
+                    statusText.text = "Pairing failed: ${error.message ?: "Unknown error"}"
                     Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                 }
             }
