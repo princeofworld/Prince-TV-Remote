@@ -18,6 +18,15 @@ class Ipv4SubnetScannerTest {
         assertTrue(peers.contains("192.168.43.254"))
     }
 
+
+    @Test fun scansStandardHomeWifiSubnetAndExcludesPhone() {
+        val peers = Ipv4SubnetScanner.candidates(ipv4("192.168.1.1"), 24).map { it.host }
+        assertEquals(253, peers.size)
+        assertFalse(peers.contains("192.168.1.1"))
+        assertTrue(peers.contains("192.168.1.2"))
+        assertTrue(peers.contains("192.168.1.254"))
+    }
+
     @Test fun samplesAroundPhoneOnLargePrivateSubnet() {
         val peers = Ipv4SubnetScanner.candidates(ipv4("10.20.30.40"), 16).map { it.host }
         assertEquals(1022, peers.size)
