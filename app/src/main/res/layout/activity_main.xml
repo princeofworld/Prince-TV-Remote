@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F4F6FA">
+    android:background="#10151F">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -14,146 +14,285 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="18dp"
+            android:paddingBottom="18dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
+                <Button
+                    android:id="@+id/powerButton"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:text="⏻"
+                    android:textSize="24sp"
+                    android:textColor="#FF648B"
+                    android:backgroundTint="#202A3A" />
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:gravity="center"
                     android:text="Prince"
-                    android:textColor="#14213D"
-                    android:textSize="26sp"
+                    android:textColor="#F1F5FF"
+                    android:textSize="25sp"
                     android:textStyle="bold" />
-
                 <Button
                     android:id="@+id/wifiButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:minWidth="88dp"
-                    android:text="⌁ Wi-Fi"
-                    android:textAllCaps="false" />
+                    android:layout_width="58dp"
+                    android:layout_height="54dp"
+                    android:text="⌁"
+                    android:textSize="27sp"
+                    android:textColor="#65D7F5"
+                    android:backgroundTint="#202A3A" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/statusText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Tap Wi-Fi to discover TVs on the same Wi-Fi or phone hotspot."
-                android:textColor="#526078"
-                android:textSize="14sp" />
-
-
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="AVAILABLE TVs"
-                android:textColor="#526078"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:id="@+id/deviceList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:text="●  NOT CONNECTED"
+                android:textColor="#AAB7CC"
+                android:textSize="13sp" />
 
             <LinearLayout
                 android:id="@+id/remotePanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <Button
-                    android:id="@+id/upButton"
-                    android:layout_width="88dp"
-                    android:layout_height="54dp"
-                    android:text="▲" />
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="visible">
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+                    <Button
+                        android:id="@+id/upButton"
+                        android:layout_width="100dp"
+                        android:layout_height="62dp"
+                        android:text="⌃"
+                        android:textSize="27sp"
+                        android:textColor="#68AFFF"
+                        android:backgroundTint="#202B3E" />
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+                        <Button
+                            android:id="@+id/leftButton"
+                            android:layout_width="100dp"
+                            android:layout_height="76dp"
+                            android:text="‹"
+                            android:textSize="32sp"
+                            android:textColor="#5CE0C5"
+                            android:backgroundTint="#202B3E" />
+                        <Button
+                            android:id="@+id/okButton"
+                            android:layout_width="112dp"
+                            android:layout_height="76dp"
+                            android:text="OK"
+                            android:textSize="22sp"
+                            android:textColor="#F1F5FF"
+                            android:backgroundTint="#34435B" />
+                        <Button
+                            android:id="@+id/rightButton"
+                            android:layout_width="100dp"
+                            android:layout_height="76dp"
+                            android:text="›"
+                            android:textSize="32sp"
+                            android:textColor="#5CE0C5"
+                            android:backgroundTint="#202B3E" />
+                    </LinearLayout>
+                    <Button
+                        android:id="@+id/downButton"
+                        android:layout_width="100dp"
+                        android:layout_height="62dp"
+                        android:text="⌄"
+                        android:textSize="27sp"
+                        android:textColor="#68AFFF"
+                        android:backgroundTint="#202B3E" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+                        <Button
+                            android:id="@+id/volumeUpButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:text="+  VOL"
+                            android:textColor="#69B6FF"
+                            android:backgroundTint="#202B3E" />
+                        <Button
+                            android:id="@+id/volumeDownButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:text="−  VOL"
+                            android:textColor="#69B6FF"
+                            android:backgroundTint="#202B3E" />
+                    </LinearLayout>
+                    <Button
+                        android:id="@+id/muteButton"
+                        android:layout_width="84dp"
+                        android:layout_height="72dp"
+                        android:layout_marginHorizontal="8dp"
+                        android:text="Mute"
+                        android:textColor="#B8C4D7"
+                        android:backgroundTint="#202B3E" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+                        <Button
+                            android:id="@+id/channelUpButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:text="+  CH"
+                            android:textColor="#5CE0C5"
+                            android:backgroundTint="#202B3E" />
+                        <Button
+                            android:id="@+id/channelDownButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:text="−  CH"
+                            android:textColor="#5CE0C5"
+                            android:backgroundTint="#202B3E" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="QUICK LAUNCH"
+                    android:textColor="#AAB7CC"
+                    android:textSize="12sp"
+                    android:letterSpacing="0.16" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:orientation="horizontal">
                     <Button
-                        android:id="@+id/leftButton"
-                        android:layout_width="88dp"
-                        android:layout_height="54dp"
-                        android:text="◀" />
+                        android:layout_width="0dp"
+                        android:layout_height="64dp"
+                        android:layout_weight="1"
+                        android:text="▶\nYouTube"
+                        android:textColor="#FF657A"
+                        android:backgroundTint="#202B3E" />
                     <Button
-                        android:id="@+id/okButton"
-                        android:layout_width="88dp"
-                        android:layout_height="54dp"
-                        android:text="OK" />
+                        android:layout_width="0dp"
+                        android:layout_height="64dp"
+                        android:layout_weight="1"
+                        android:layout_marginHorizontal="6dp"
+                        android:text="▶\nPlay Store"
+                        android:textColor="#5CE0C5"
+                        android:backgroundTint="#202B3E" />
                     <Button
-                        android:id="@+id/rightButton"
-                        android:layout_width="88dp"
-                        android:layout_height="54dp"
-                        android:text="▶" />
+                        android:layout_width="0dp"
+                        android:layout_height="64dp"
+                        android:layout_weight="1"
+                        android:text="◉\nChrome"
+                        android:textColor="#F4C45D"
+                        android:backgroundTint="#202B3E" />
                 </LinearLayout>
 
-                <Button
-                    android:id="@+id/downButton"
-                    android:layout_width="88dp"
-                    android:layout_height="54dp"
-                    android:text="▼" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="58dp"
+                        android:layout_weight="1"
+                        android:text="N\nNetflix"
+                        android:textColor="#FF657A"
+                        android:backgroundTint="#20202A" />
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="58dp"
+                        android:layout_weight="1"
+                        android:layout_marginHorizontal="6dp"
+                        android:text="◎\nInstagram"
+                        android:textColor="#D88BFF"
+                        android:backgroundTint="#202B3E" />
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                </LinearLayout>
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
                     android:gravity="center"
                     android:orientation="horizontal">
                     <Button
                         android:id="@+id/backButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Back" />
+                        android:layout_width="0dp"
+                        android:layout_height="54dp"
+                        android:layout_weight="1"
+                        android:text="←"
+                        android:textSize="22sp"
+                        android:textColor="#B8C8E0"
+                        android:backgroundTint="#202B3E" />
                     <Button
                         android:id="@+id/homeButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Home" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-                    <Button
-                        android:id="@+id/volumeDownButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Volume −" />
-                    <Button
-                        android:id="@+id/volumeUpButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Volume +" />
+                        android:layout_width="0dp"
+                        android:layout_height="54dp"
+                        android:layout_weight="1"
+                        android:layout_marginHorizontal="12dp"
+                        android:text="⌂"
+                        android:textSize="22sp"
+                        android:textColor="#B8C8E0"
+                        android:backgroundTint="#202B3E" />
+                    <TextView
+                        android:id="@+id/settingsButton"
+                        android:layout_width="0dp"
+                        android:layout_height="54dp"
+                        android:layout_weight="1"
+                        android:background="#202B3E"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="⚙"
+                        android:textColor="#B8C8E0"
+                        android:textSize="25sp" />
                 </LinearLayout>
             </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/deviceList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
-
-    <TextView
-        android:id="@+id/settingsButton"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="#151C29"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:text="⚙   Settings"
-        android:textColor="#EAF0FA"
-        android:textSize="15sp"
-        android:textStyle="bold" />
 </LinearLayout>
