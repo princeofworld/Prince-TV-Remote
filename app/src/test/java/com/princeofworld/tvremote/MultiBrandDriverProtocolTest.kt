@@ -9,7 +9,6 @@ import org.junit.Test
 class MultiBrandDriverProtocolTest {
 
     @Test
-    @Test
     fun rokuMapsAllRemoteButtons() {
         assertEquals("Up", RokuRemoteClient.keyName(19))
         assertEquals("Select", RokuRemoteClient.keyName(23))
@@ -19,6 +18,7 @@ class MultiBrandDriverProtocolTest {
         assertEquals("ChannelDown", RokuRemoteClient.keyName(167))
     }
 
+    @Test
     fun samsungMapsNavigationAndMediaKeys() {
         assertEquals("KEY_UP", SamsungRemoteClient.keyName(19))
         assertEquals("KEY_DOWN", SamsungRemoteClient.keyName(20))
