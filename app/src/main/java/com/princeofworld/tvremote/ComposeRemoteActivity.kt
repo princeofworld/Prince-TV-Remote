@@ -7,6 +7,7 @@ import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -95,7 +96,7 @@ class ComposeRemoteActivity : ComponentActivity() {
             )) {
                 PrinceRemoteScreen(
                     status = status,
-                    connected = selected != null && (selected?.protocol == TvProtocol.ROKU_ECP || remote != null || samsung != null || lg != null),
+                    connected = isConnected(),
                     scanning = scanning,
                     onScan = ::scan,
                     onPower = { sendKey(26) },
@@ -116,7 +117,6 @@ class ComposeRemoteActivity : ComponentActivity() {
                 )
             }
         }
-        scan()
     }
 
     private fun scan() {
@@ -239,8 +239,24 @@ class ComposeRemoteActivity : ComponentActivity() {
         scan()
     }
 
+    private fun isConnected(): Boolean = when (selected?.protocol) {
+        TvProtocol.ROKU_ECP -> selected != null
+        TvProtocol.SAMSUNG_TIZEN -> samsung != null
+        TvProtocol.LG_WEBOS -> lg != null
+        TvProtocol.ANDROID_TV_REMOTE_V2 -> remote != null
+        null -> false
+    }
+
+    private fun requireConnection(): Boolean {
+        if (isConnected()) return true
+        Toast.makeText(this, "Connect TV first", Toast.LENGTH_SHORT).show()
+        status = "Connect TV first to use the remote."
+        return false
+    }
+
     private fun sendKey(key: Int) {
-        val tv = selected ?: run { status = "Connect to a TV first."; return }
+        if (!requireConnection()) return
+        val tv = selected ?: return
         val r = remote
         val s = samsung
         val l = lg
@@ -259,9 +275,9 @@ class ComposeRemoteActivity : ComponentActivity() {
     }
 
     private fun launchShortcut(packageName: String) {
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
-        if (intent == null) status = "That app is not installed on this phone/TV or does not expose a launch intent."
-        else runCatching { startActivity(intent) }.onFailure { status = "Could not open app: ${it.message}" }
+        if (!requireConnection()) return
+        Toast.makeText(this, "TV app launch is not supported by the connected TV protocol yet.", Toast.LENGTH_LONG).show()
+        status = "Shortcut selected: $packageName. TV app-launch support is not available in this protocol driver yet."
     }
 
     private fun closeSessions() {
@@ -320,7 +336,7 @@ private fun PrinceRemoteScreen(
                         Text(if (connected) "CONNECTED" else "NOT CONNECTED", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
                     }
                 }
-                GlowIconButton(Icons.Default.Wifi, Cyan, "Wi-Fi", { showDevices = true; onScan() }, 54)
+                GlowIconButton(Icons.Default.Wifi, if (connected) Cyan else Muted, "Wi-Fi", { showDevices = true; onScan() }, 54)
             }
             Spacer(Modifier.height(12.dp))
             Text(status, color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 15.sp, modifier = Modifier.fillMaxWidth())
@@ -359,11 +375,6 @@ private fun PrinceRemoteScreen(
                 GlowIconButton(Icons.Default.Settings, Muted, "Settings", onSettings, 58)
             }
             Spacer(Modifier.height(18.dp))
-            OutlinedButton(onClick = { showDevices = true; onScan() }, shape = RoundedCornerShape(18.dp)) {
-                Icon(Icons.Default.Wifi, null, tint = Cyan)
-                Spacer(Modifier.width(8.dp))
-                Text("Find / Pair TV", color = Cyan)
-            }
         }
     }
     if (showDevices) {
