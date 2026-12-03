@@ -130,11 +130,11 @@ fun PrinceRemoteScreen(
             Text("QUICK LAUNCH", Modifier.fillMaxWidth(), color = Muted, fontSize = 12.sp, letterSpacing = 2.sp)
             Spacer(Modifier.height(10.dp))
             val apps = listOf(
-                Triple("▶  YOUTUBE", "com.google.android.youtube.tv", Red),
-                Triple("▶  PLAY STORE", "com.android.vending", Mint),
-                Triple("◉  CHROME", "com.android.chrome", Gold),
-                Triple("N  NETFLIX", "com.netflix.ninja", Red),
-                Triple("◎  INSTAGRAM", "com.instagram.android", Purple)
+                Triple("▶  YOUTUBE", "YouTube", Red),
+                Triple("▶  PLAY STORE", "PlayStore", Mint),
+                Triple("◉  CHROME", "Chrome", Gold),
+                Triple("N  NETFLIX", "Netflix", Red),
+                Triple("◎  INSTAGRAM", "Instagram", Purple)
             )
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 apps.chunked(3).forEach { rowApps ->
@@ -223,7 +223,7 @@ fun PrinceRemoteScreen(
 }
 
 private fun guarded(connected: Boolean, context: android.content.Context, action: () -> Unit) {
-    if (connected) action() else Toast.makeText(context, "Connect TV first.", Toast.LENGTH_SHORT).show()
+    if (connected) action() else Toast.makeText(context, "Please connect to TV first via Wi-Fi", Toast.LENGTH_SHORT).show()
 }
 
 @Composable
