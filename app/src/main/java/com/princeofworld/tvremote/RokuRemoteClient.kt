@@ -9,6 +9,21 @@ internal class RokuRemoteClient(private val host: String) {
         request("POST", "/keypress/${keyName(keyCode)}")
     }
 
+    fun launchApp(app: TVApp) {
+        val xml = request("GET", "/query/apps")
+        val candidates = when (app) {
+            TVApp.YOUTUBE -> setOf("youtube")
+            TVApp.NETFLIX -> setOf("netflix")
+            TVApp.PLAY_STORE -> setOf("play store", "google play")
+            TVApp.CHROME -> setOf("chrome")
+            TVApp.INSTAGRAM -> setOf("instagram")
+        }
+        val installed = Regex("""<app\s+id="([^"]+)"[^>]*>([^<]+)</app>""").findAll(xml)
+            .firstOrNull { it.groupValues[2].trim().lowercase() in candidates }
+            ?: throw IllegalStateException("${app.label} is not installed on this Roku TV.")
+        request("POST", "/launch/${installed.groupValues[1]}")
+    }
+
     private fun request(method: String, path: String): String {
         val connection = URL("http://$host:8060$path").openConnection() as HttpURLConnection
         return try {
