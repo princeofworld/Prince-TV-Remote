@@ -3,6 +3,8 @@ package com.princeofworld.tvremote
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -22,6 +24,7 @@ import android.widget.Toast
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -72,18 +75,26 @@ class MainActivity : ComponentActivity() {
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val connectionUiStatus = mutableStateOf("Disconnected")
+    private val connectionDetail = mutableStateOf("Connect to a TV over Wi-Fi or enter its IP address.")
+    private val connectivityManager by lazy { getSystemService(ConnectivityManager::class.java) }
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private val retryHandler = Handler(Looper.getMainLooper())
+    private var retryRunnable: Runnable? = null
+    private val retryInProgress = AtomicBoolean(false)
+    private val discoveredTvs = linkedMapOf<String, DiscoveredTv>()
+    @Volatile private var wasConnected = false
     private lateinit var client: AtvRemoteClient
     private lateinit var discovery: TvDiscovery
     private var hotspotIpDiscovery: HotspotIpDiscovery? = null
     private val hotspotFallback = Runnable {
         if (!isFinishing && !isDestroyed) {
-            statusText.text = "mDNS scan running; checking the local network too…"
+            setConnectionDetail("mDNS scan running; checking the local network too…")
             hotspotIpDiscovery?.stop()
             hotspotIpDiscovery = HotspotIpDiscovery(::onTvFound).also { it.start() }
         }
     }
-    private lateinit var statusText: TextView
-    private lateinit var deviceList: LinearLayout
+    private var statusText: TextView? = null
+    private var deviceList: LinearLayout? = null
     private var connectionSheet: Dialog? = null
     @Volatile private var remoteSession: AtvRemoteClient.RemoteSession? = null
     @Volatile private var samsungSession: SamsungRemoteClient.Session? = null
@@ -124,7 +135,7 @@ class MainActivity : ComponentActivity() {
                                 .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            RemoteHeader(onConnect = { showConnectionOptions() }, status = connectionUiStatus.value)
+                            RemoteHeader(onConnect = { showConnectionOptions() }, onManualConnect = { showManualIpEntry() }, status = connectionUiStatus.value)
                             ComposeText("REMOTE CONTROL", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
                             NeonDivider()
@@ -154,6 +165,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        registerNetworkCallback()
     }
 
     private fun showConnectionOptions() {
@@ -196,14 +208,15 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(10), 0, dp(6))
         })
         deviceList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(deviceList, LinearLayout.LayoutParams(-1, dp(180)))
+        deviceList?.let { root.addView(it, LinearLayout.LayoutParams(-1, dp(180))) }
+        discoveredTvs.values.forEach(::addTvButton)
         statusText = TextView(this).apply {
             text = connectionUiStatus.value
             textSize = 12f
             setTextColor(AndroidColor.rgb(145, 170, 190))
             setPadding(0, dp(4), 0, dp(8))
         }
-        root.addView(statusText, LinearLayout.LayoutParams(-1, -2))
+        statusText?.let { root.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         val dialog = Dialog(this)
         dialog.setContentView(root)
         dialog.window?.apply {
@@ -305,18 +318,21 @@ class MainActivity : ComponentActivity() {
         lgSession?.close()
         lgSession = null
         selectedTv = null
+        wasConnected = false
+        retryRunnable?.let(retryHandler::removeCallbacks)
         connectionUiStatus.value = "Connecting"
+        setConnectionDetail("Searching local Wi-Fi / hotspot network…")
 
         knownHosts.clear()
-        deviceList.removeAllViews()
+        deviceList?.removeAllViews()
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         hotspotIpDiscovery = null
-        statusText.text = "Searching for supported Android / Google TV, Samsung, LG webOS and Roku TVs on this local network…"
+        setConnectionDetail("Searching for supported Android / Google TV, Samsung, LG webOS and Roku TVs on this local network…")
         // Always schedule the unicast subnet scan, even if Android NSD/mDNS
         // is unavailable, filtered by a hotspot, or throws on this device.
         runCatching { discovery.start() }.onFailure {
-            statusText.text = "mDNS unavailable; checking Wi-Fi / hotspot subnet…"
+            setConnectionDetail("mDNS unavailable; checking Wi-Fi / hotspot subnet…")
         }
         mainHandler.postDelayed(hotspotFallback, 900)
     }
@@ -324,15 +340,25 @@ class MainActivity : ComponentActivity() {
     private fun onTvFound(tv: DiscoveredTv) {
         runOnUiThread {
             val key = "${tv.host}:${tv.port}"
+            discoveredTvs[key] = tv
             if (!knownHosts.add(key)) return@runOnUiThread
-            val button = Button(this).apply {
-                text = "${tv.name}\n${tv.host}"
-                isAllCaps = false
-                setOnClickListener { beginPairing(tv) }
-            }
-            deviceList.addView(button)
-            statusText.text = "Found ${knownHosts.size} network candidate(s). Compatibility is confirmed only after protocol pairing succeeds."
+            addTvButton(tv)
+            setConnectionDetail("Found ${knownHosts.size} network candidate(s). Compatibility is confirmed only after protocol pairing succeeds.")
         }
+    }
+
+    private fun addTvButton(tv: DiscoveredTv) {
+        val button = Button(this).apply {
+            text = "${tv.name}\\n${tv.host}  •  ${tv.port}"
+            isAllCaps = false
+            setOnClickListener { beginPairing(tv) }
+        }
+        deviceList?.addView(button)
+    }
+
+    private fun setConnectionDetail(message: String) {
+        connectionDetail.value = message
+        statusText?.text = message
     }
 
     private fun showManualIpEntry() {
@@ -376,17 +402,41 @@ class MainActivity : ComponentActivity() {
     private fun beginPairing(tv: DiscoveredTv) {
         val attempt = connectionGeneration.incrementAndGet()
         selectedTv = tv
+        wasConnected = false
         connectionUiStatus.value = "Connecting"
+        setConnectionDetail("Connecting to ${tv.host}…")
         remoteSession?.close()
         remoteSession = null
         samsungSession?.close()
         samsungSession = null
         lgSession?.close()
         lgSession = null
+        if (tv.protocol == TvProtocol.ANDROID_TV_REMOTE_V2 && tv.port == 6466) {
+            worker.execute {
+                try {
+                    val session = client.connect(tv.host)
+                    if (connectionGeneration.get() != attempt) { session.close(); return@execute }
+                    remoteSession = session
+                    mainHandler.post {
+                        if (connectionGeneration.get() != attempt) { session.close(); return@post }
+                        wasConnected = true
+                        connectionUiStatus.value = "Connected: ${tv.name} (${tv.host})"
+                        setConnectionDetail("Existing Android TV pairing restored.")
+                    }
+                } catch (_: Exception) {
+                    if (connectionGeneration.get() != attempt) return@execute
+                    mainHandler.post {
+                        if (connectionGeneration.get() != attempt) return@post
+                        beginPairing(tv.copy(port = 6467))
+                    }
+                }
+            }
+            return
+        }
         if (tv.protocol == TvProtocol.ROKU_ECP) {
             remoteSession?.close()
             remoteSession = null
-            statusText.text = "Verifying Roku TV and local ECP access…"
+            setConnectionDetail("Verifying Roku TV and local ECP access…")
             worker.execute {
                 try {
                     if (!RokuRemoteClient.isRoku(tv.host)) {
@@ -396,16 +446,20 @@ class MainActivity : ComponentActivity() {
                     if (connectionGeneration.get() != attempt) return@execute
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
-                        connectionUiStatus.value = "Connected: ${tv.name}"
-                        statusText.text = "Roku TV verified on the local network. Remote controls are ready."
+                        wasConnected = true
+
+                        connectionUiStatus.value = "Connected: ${tv.name} (${tv.host})"
+                        setConnectionDetail("Roku TV verified on the local network. Remote controls are ready.")
                         Toast.makeText(this, "Roku TV verified", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
+                        wasConnected = false
+
                         connectionUiStatus.value = "Disconnected"
-                        statusText.text = "Roku connection failed: " + (error.message ?: "Check Roku network access.")
-                        Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                        setConnectionDetail("Roku connection failed: " + (error.message ?: "Check Roku network access."))
+                        Toast.makeText(this, connectionDetail.value, Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -416,7 +470,7 @@ class MainActivity : ComponentActivity() {
             remoteSession = null
             samsungSession?.close()
             samsungSession = null
-            statusText.text = "Waiting for Samsung TV approval… Accept the remote-control prompt on the TV."
+            setConnectionDetail("Waiting for Samsung TV approval… Accept the remote-control prompt on the TV.")
             worker.execute {
                 try {
                     val session = SamsungRemoteClient(this, tv.host).connect()
@@ -424,22 +478,26 @@ class MainActivity : ComponentActivity() {
                     samsungSession = session
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
-                        connectionUiStatus.value = "Connected: ${tv.name}"
-                        statusText.text = "Samsung TV connected. Remote controls are ready."
+                        wasConnected = true
+
+                        connectionUiStatus.value = "Connected: ${tv.name} (${tv.host})"
+                        setConnectionDetail("Samsung TV connected. Remote controls are ready.")
                         Toast.makeText(this, "Samsung TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
+                        wasConnected = false
+
                         connectionUiStatus.value = "Disconnected"
-                        statusText.text = "Samsung connection failed: " + (error.message ?: "Check the TV approval prompt and try again.")
-                        Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                        setConnectionDetail("Samsung connection failed: " + (error.message ?: "Check the TV approval prompt and try again."))
+                        Toast.makeText(this, connectionDetail.value, Toast.LENGTH_LONG).show()
                     }
                 }
             }
             return
         }
         if (tv.protocol == TvProtocol.LG_WEBOS) {
-            statusText.text = "Waiting for LG webOS approval… Accept the connection prompt on the TV."
+            setConnectionDetail("Waiting for LG webOS approval… Accept the connection prompt on the TV.")
             worker.execute {
                 try {
                     val session = LgWebOsRemoteClient(this, tv.host).connect()
@@ -447,21 +505,25 @@ class MainActivity : ComponentActivity() {
                     lgSession = session
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
-                        connectionUiStatus.value = "Connected: ${tv.name}"
-                        statusText.text = "LG webOS connected. Remote controls are ready."
+                        wasConnected = true
+
+                        connectionUiStatus.value = "Connected: ${tv.name} (${tv.host})"
+                        setConnectionDetail("LG webOS connected. Remote controls are ready.")
                         Toast.makeText(this, "LG TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
+                        wasConnected = false
+
                         connectionUiStatus.value = "Disconnected"
-                        statusText.text = "LG webOS connection failed: " + (error.message ?: "Check the TV approval prompt and retry.")
-                        Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                        setConnectionDetail("LG webOS connection failed: " + (error.message ?: "Check the TV approval prompt and retry."))
+                        Toast.makeText(this, connectionDetail.value, Toast.LENGTH_LONG).show()
                     }
                 }
             }
             return
         }
-        statusText.text = "Checking Android TV Remote v2 compatibility (EVM / Chinese OEM models included when supported) at ${tv.host}…"
+        setConnectionDetail("Checking Android TV Remote v2 compatibility (EVM / Chinese OEM models included when supported) at ${tv.host}…")
         worker.execute {
             try {
                 val pairing = client.beginPairing(tv.host)
@@ -479,8 +541,10 @@ class MainActivity : ComponentActivity() {
                         .setView(pinInput)
                         .setNegativeButton("Cancel") { _, _ ->
                             pairing.close()
+                            wasConnected = false
+
                             connectionUiStatus.value = "Disconnected"
-                        statusText.text = "Pairing cancelled."
+                        setConnectionDetail("Pairing cancelled.")
                         }
                         .setPositiveButton("Pair", null)
                         .create().also { dialog ->
@@ -492,7 +556,7 @@ class MainActivity : ComponentActivity() {
                                         return@setOnClickListener
                                     }
                                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-                                    statusText.text = "Verifying pairing code…"
+                                    setConnectionDetail("Verifying pairing code…")
                                     worker.execute {
                                         try {
                                             val session = pairing.finish(code)
@@ -501,17 +565,21 @@ class MainActivity : ComponentActivity() {
                                             mainHandler.post {
                                                 if (connectionGeneration.get() != attempt) { session.close(); return@post }
                                                 dialog.dismiss()
-                                                connectionUiStatus.value = "Connected: ${tv.name}"
-                        statusText.text = "Connected to ${tv.name}. Remote is ready."
+                                                wasConnected = true
+
+                                                connectionUiStatus.value = "Connected: ${tv.name} (${tv.host})"
+                        setConnectionDetail("Connected to ${tv.name}. Remote is ready.")
                                                 Toast.makeText(this, "TV paired successfully", Toast.LENGTH_SHORT).show()
                                             }
                                         } catch (error: Exception) {
                                             pairing.close()
                                             mainHandler.post {
                                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                                wasConnected = false
+
                                                 connectionUiStatus.value = "Disconnected"
-                        statusText.text = "Pairing failed: ${error.message ?: "Unknown error"}"
-                                                Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                        setConnectionDetail("Pairing failed: ${error.message ?: "Unknown error"}")
+                                                Toast.makeText(this, connectionDetail.value, Toast.LENGTH_LONG).show()
                                             }
                                         }
                                     }
@@ -529,9 +597,11 @@ class MainActivity : ComponentActivity() {
                     else -> error.message ?: "Connection failed"
                 }
                 mainHandler.post {
+                    wasConnected = false
+
                     connectionUiStatus.value = "Disconnected"
-                        statusText.text = "Could not start pairing: $detail"
-                    Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                        setConnectionDetail("Could not start pairing: $detail")
+                    Toast.makeText(this, connectionDetail.value, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -539,7 +609,7 @@ class MainActivity : ComponentActivity() {
 
     private fun launchTvApp(app: TVApp) {
         val tv = selectedTv
-        if (tv == null) { Toast.makeText(this, "TV not connected", Toast.LENGTH_SHORT).show(); return }
+        if (tv == null || !wasConnected) { Toast.makeText(this, "TV not connected. Enter IP or connect Wi-Fi", Toast.LENGTH_SHORT).show(); return }
         worker.execute {
             try {
                 when (tv.protocol) {
@@ -557,13 +627,17 @@ class MainActivity : ComponentActivity() {
 
     private fun sendKey(keyCode: Int) {
         val tv = selectedTv
+        if (tv == null || !wasConnected) {
+            Toast.makeText(this, "TV not connected. Enter IP or connect Wi-Fi", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (tv?.protocol == TvProtocol.ROKU_ECP) {
             worker.execute {
                 try {
                     RokuRemoteClient(tv.host).sendAndroidKey(keyCode)
                 } catch (error: Exception) {
                     mainHandler.post {
-                        statusText.text = "Roku remote command failed: " + (error.message ?: "Check Roku network access.")
+                        setConnectionDetail("Roku remote command failed: " + (error.message ?: "Check Roku network access."))
                     }
                 }
             }
@@ -580,8 +654,10 @@ class MainActivity : ComponentActivity() {
                     samsung.sendKey(keyCode)
                 } catch (error: Exception) {
                     mainHandler.post {
+                        wasConnected = false
+
                         connectionUiStatus.value = "Disconnected"
-                        statusText.text = "Samsung remote command failed: " + (error.message ?: "Reconnect to the TV.")
+                        setConnectionDetail("Samsung remote command failed: " + (error.message ?: "Reconnect to the TV."))
                         samsungSession?.close()
                         samsungSession = null
                     }
@@ -595,8 +671,10 @@ class MainActivity : ComponentActivity() {
             worker.execute {
                 try { lg.sendKey(keyCode) }
                 catch (error: Exception) { mainHandler.post {
+                    wasConnected = false
+
                     connectionUiStatus.value = "Disconnected"
-                        statusText.text = "LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV.")
+                        setConnectionDetail("LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV."))
                 } }
             }
             return
@@ -611,8 +689,10 @@ class MainActivity : ComponentActivity() {
                 session.sendKey(keyCode)
             } catch (error: Exception) {
                 mainHandler.post {
+                    wasConnected = false
+
                     connectionUiStatus.value = "Disconnected"
-                        statusText.text = "Remote disconnected: ${error.message ?: "Reconnect and pair again."}"
+                        setConnectionDetail("Remote disconnected: ${error.message ?: "Reconnect and pair again."}")
                     remoteSession?.close()
                     remoteSession = null
                 }
@@ -620,20 +700,110 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun registerNetworkCallback() {
+        if (networkCallback != null) return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                retryHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    if (selectedTv != null && !wasConnected && connectionUiStatus.value == "Disconnected") {
+                        scheduleKnownTvReconnect(2_000)
+                    } else if (selectedTv == null) {
+                        startBackgroundDiscovery()
+                    }
+                }
+            }
+
+            override fun onLost(network: Network) {
+                retryHandler.post {
+                    hotspotIpDiscovery?.stop()
+                    hotspotIpDiscovery = null
+                    if (selectedTv != null) {
+                        closeRemoteSessions()
+                        wasConnected = false
+                        connectionUiStatus.value = "Disconnected"
+                        setConnectionDetail("Wi-Fi / hotspot lost. Waiting for network to return…")
+                    }
+                }
+            }
+        }
+        networkCallback = callback
+        runCatching { connectivityManager.registerDefaultNetworkCallback(callback) }
+            .onFailure { networkCallback = null; setConnectionDetail("Network reconnect monitoring could not start.") }
+    }
+
+    private fun startBackgroundDiscovery() {
+        hotspotIpDiscovery?.stop()
+        runCatching { discovery.start() }
+        hotspotIpDiscovery = HotspotIpDiscovery(::onTvFound).also { it.start() }
+        setConnectionDetail("Network available. Searching for TVs on this Wi-Fi / hotspot…")
+    }
+
+    private fun closeRemoteSessions() {
+        remoteSession?.close(); remoteSession = null
+        samsungSession?.close(); samsungSession = null
+        lgSession?.close(); lgSession = null
+    }
+
+    private fun scheduleKnownTvReconnect(delayMillis: Long) {
+        retryRunnable?.let(retryHandler::removeCallbacks)
+        val task = Runnable { reconnectKnownTv() }
+        retryRunnable = task
+        retryHandler.postDelayed(task, delayMillis)
+    }
+
+    private fun reconnectKnownTv() {
+        val tv = selectedTv ?: return
+        if (wasConnected || !retryInProgress.compareAndSet(false, true)) return
+        connectionUiStatus.value = "Connecting"
+        setConnectionDetail("Reconnecting to \${tv.name} at \${tv.host}…")
+        worker.execute {
+            var android: AtvRemoteClient.RemoteSession? = null
+            var samsung: SamsungRemoteClient.Session? = null
+            var lg: LgWebOsRemoteClient.Session? = null
+            try {
+                when (tv.protocol) {
+                    TvProtocol.ANDROID_TV_REMOTE_V2 -> android = client.connect(tv.host)
+                    TvProtocol.SAMSUNG_TIZEN -> samsung = SamsungRemoteClient(this, tv.host).connect()
+                    TvProtocol.LG_WEBOS -> lg = LgWebOsRemoteClient(this, tv.host).connect()
+                    TvProtocol.ROKU_ECP -> check(RokuRemoteClient.isRoku(tv.host)) { "Roku TV is not reachable." }
+                }
+                mainHandler.post {
+                    remoteSession = android
+                    samsungSession = samsung
+                    lgSession = lg
+                    wasConnected = true
+                    connectionUiStatus.value = "Connected: \${tv.name} (\${tv.host})"
+                    setConnectionDetail("TV connection restored automatically.")
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    wasConnected = false
+                    connectionUiStatus.value = "Disconnected"
+                    setConnectionDetail("Reconnect failed: \${error.message ?: "TV is not reachable yet."}")
+                    if (!isFinishing && !isDestroyed) scheduleKnownTvReconnect(15_000)
+                }
+            } finally {
+                retryInProgress.set(false)
+            }
+        }
+    }
+
     override fun onDestroy() {
+        networkCallback?.let { callback -> runCatching { connectivityManager.unregisterNetworkCallback(callback) } }
+        networkCallback = null
+        retryRunnable?.let(retryHandler::removeCallbacks)
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         discovery.stop()
-        remoteSession?.close()
-        samsungSession?.close()
-        lgSession?.close()
+        closeRemoteSessions()
         worker.shutdownNow()
         super.onDestroy()
     }
-}
+
 
 @Composable
-private fun RemoteHeader(onConnect: () -> Unit, status: String) {
+private fun RemoteHeader(onConnect: () -> Unit, onManualConnect: () -> Unit, status: String) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF17212D), RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF25485A), RoundedCornerShape(18.dp)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -648,7 +818,10 @@ private fun RemoteHeader(onConnect: () -> Unit, status: String) {
             }
             ComposeText("●  $status", color = statusColor, modifier = Modifier.padding(top = 4.dp))
         }
-        NeonAction("CONNECT", onConnect, Color(0xFF1D5960))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            NeonAction("CONNECT", onConnect, Color(0xFF1D5960))
+            NeonAction("IP", onManualConnect, Color(0xFF263448))
+        }
     }
 }
 

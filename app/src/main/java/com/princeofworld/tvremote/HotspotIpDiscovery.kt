@@ -59,6 +59,17 @@ internal class HotspotIpDiscovery(
                     val candidate = iterator.next()
                     completion.submit {
                         if (stopped.get()) return@submit
+                        // Port 5555 is probed only as a diagnostic ADB endpoint; it is not
+                        // used for remote control and never counts as a successful TV pairing.
+                        if (probe(candidate, 5555)) {
+                            Log.d("HotspotIpDiscovery", "ADB port open on ${candidate.host}; checking TV Remote service separately")
+                        }
+                        // 6466 is the control channel for a TV paired previously on this phone.
+                        if (probe(candidate, 6466) && !stopped.get()) {
+                            onFound(DiscoveredTv("Previously paired Android TV / Google TV", candidate.host, 6466, TvProtocol.ANDROID_TV_REMOTE_V2))
+                            return@submit
+                        }
+                        // 6467 is the Android TV Remote v2 pairing channel.
                         if (probe(candidate, 6467) && !stopped.get()) {
                             onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
                             return@submit
