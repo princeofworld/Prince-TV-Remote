@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
                                 root.findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp(TVApp.NETFLIX) }
                                 root.findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp(TVApp.INSTAGRAM) }
                                 bindRemoteButtons(root)
-                                statusText.text = "●  NOT CONNECTED"
+                                statusText.text = connectionUiStatus.value
                                 root
                             }
                         )
