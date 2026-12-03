@@ -3,8 +3,6 @@ package com.princeofworld.tvremote
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -16,16 +14,40 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text as ComposeText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 
 enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN, LG_WEBOS }
 
@@ -36,7 +58,7 @@ data class DiscoveredTv(
     val protocol: TvProtocol = TvProtocol.ANDROID_TV_REMOTE_V2
 )
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -62,23 +84,36 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
         client = AtvRemoteClient(this)
-        statusText = findViewById(R.id.statusText)
-        deviceList = findViewById(R.id.deviceList)
-        remotePanel = findViewById(R.id.remotePanel)
-        remotePanel.visibility = View.VISIBLE
         discovery = TvDiscovery(this, ::onTvFound)
-
-        findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
-        findViewById<TextView>(R.id.settingsButton).setOnClickListener { showAboutDeveloper() }
-        findViewById<Button>(R.id.youtubeButton).setOnClickListener { launchTvApp("com.google.android.youtube.tv", "com.google.android.youtube", "YouTube") }
-        findViewById<Button>(R.id.playStoreButton).setOnClickListener { launchTvApp("com.android.vending", "Play Store") }
-        findViewById<Button>(R.id.chromeButton).setOnClickListener { launchTvApp("com.android.chrome", "Chrome") }
-        findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp("com.netflix.ninja", "com.netflix.mediaclient", "Netflix") }
-        findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp("com.instagram.android", "Instagram") }
-        bindRemoteButtons()
-        statusText.text = "●  NOT CONNECTED"
+        setContent {
+            MaterialTheme {
+                Scaffold(
+                    containerColor = Color(0xFF111722),
+                    bottomBar = { RemoteBottomBar(onBack = { sendKey(4) }, onHome = { sendKey(3) }, onSettings = { showAboutDeveloper() }) }
+                ) { innerPadding ->
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize().padding(innerPadding),
+                        factory = { context ->
+                            val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null, false)
+                            statusText = root.findViewById(R.id.statusText)
+                            deviceList = root.findViewById(R.id.deviceList)
+                            remotePanel = root.findViewById(R.id.remotePanel)
+                            remotePanel.visibility = View.VISIBLE
+                            root.findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
+                            root.findViewById<Button>(R.id.youtubeButton).setOnClickListener { launchTvApp(TVApp.YOUTUBE) }
+                            root.findViewById<Button>(R.id.playStoreButton).setOnClickListener { launchTvApp(TVApp.PLAY_STORE) }
+                            root.findViewById<Button>(R.id.chromeButton).setOnClickListener { launchTvApp(TVApp.CHROME) }
+                            root.findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp(TVApp.NETFLIX) }
+                            root.findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp(TVApp.INSTAGRAM) }
+                            bindRemoteButtons(root)
+                            statusText.text = "●  NOT CONNECTED"
+                            root
+                        }
+                    )
+                }
+            }
+        }
     }
 
     private fun showConnectionOptions() {
@@ -192,17 +227,8 @@ class MainActivity : Activity() {
         }
 
         addInfoCard("Developer", "Prince")
-        addInfoCard("Mobile  ·  Tap to call", "7842374273") {
-            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:7842374273")))
-        }
-        addInfoCard("Instagram  ·  Tap to open profile", "@princeurfsmart") {
-            val profile = Uri.parse("https://www.instagram.com/princeurfsmart/")
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, profile))
-            } catch (_: Exception) {
-                Toast.makeText(this, "No app available to open Instagram", Toast.LENGTH_SHORT).show()
-            }
-        }
+        addInfoCard("Contact", "7842374273")
+        addInfoCard("Instagram", "@princeurfsmart")
 
         val dialog = AlertDialog.Builder(this)
             .setView(content)
@@ -459,28 +485,35 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun launchTvApp(vararg packageNames: String) {
-        for (packageName in packageNames.dropLast(1)) {
-            val intent = packageManager.getLaunchIntentForPackage(packageName)
-            if (intent != null && runCatching { startActivity(intent) }.isSuccess) return
+    private fun launchTvApp(app: TVApp) {
+        val tv = selectedTv
+        if (tv == null) { Toast.makeText(this, "TV not connected", Toast.LENGTH_SHORT).show(); return }
+        worker.execute {
+            try {
+                when (tv.protocol) {
+                    TvProtocol.ANDROID_TV_REMOTE_V2 -> AndroidTvAppLauncher.launch(tv.host, app)
+                    TvProtocol.SAMSUNG_TIZEN -> (samsungSession ?: throw IllegalStateException("Connect to the Samsung TV first.")).launchApp(app)
+                    TvProtocol.LG_WEBOS -> (lgSession ?: throw IllegalStateException("Connect to the LG TV first.")).launchApp(app)
+                    TvProtocol.ROKU_ECP -> RokuRemoteClient(tv.host).launchApp(app)
+                }
+                mainHandler.post { Toast.makeText(this, "${app.label} launch command sent to TV", Toast.LENGTH_SHORT).show() }
+            } catch (error: Exception) {
+                mainHandler.post { Toast.makeText(this, error.message ?: "TV could not launch ${app.label}", Toast.LENGTH_LONG).show() }
+            }
         }
-        Toast.makeText(this, "${packageNames.last()} is not installed or cannot be launched on this TV.", Toast.LENGTH_SHORT).show()
     }
-
-    private fun bindRemoteButtons() {
-        findViewById<Button>(R.id.powerButton).setOnClickListener { sendKey(26) }
-        findViewById<Button>(R.id.upButton).setOnClickListener { sendKey(19) }
-        findViewById<Button>(R.id.downButton).setOnClickListener { sendKey(20) }
-        findViewById<Button>(R.id.leftButton).setOnClickListener { sendKey(21) }
-        findViewById<Button>(R.id.rightButton).setOnClickListener { sendKey(22) }
-        findViewById<Button>(R.id.okButton).setOnClickListener { sendKey(23) }
-        findViewById<Button>(R.id.backButton).setOnClickListener { sendKey(4) }
-        findViewById<Button>(R.id.homeButton).setOnClickListener { sendKey(3) }
-        findViewById<Button>(R.id.volumeUpButton).setOnClickListener { sendKey(24) }
-        findViewById<Button>(R.id.volumeDownButton).setOnClickListener { sendKey(25) }
-        findViewById<Button>(R.id.channelUpButton).setOnClickListener { sendKey(166) }
-        findViewById<Button>(R.id.channelDownButton).setOnClickListener { sendKey(167) }
-        findViewById<Button>(R.id.muteButton).setOnClickListener { sendKey(164) }
+    private fun bindRemoteButtons(root: View) {
+        root.findViewById<Button>(R.id.powerButton).setOnClickListener { sendKey(26) }
+        root.findViewById<Button>(R.id.upButton).setOnClickListener { sendKey(19) }
+        root.findViewById<Button>(R.id.downButton).setOnClickListener { sendKey(20) }
+        root.findViewById<Button>(R.id.leftButton).setOnClickListener { sendKey(21) }
+        root.findViewById<Button>(R.id.rightButton).setOnClickListener { sendKey(22) }
+        root.findViewById<Button>(R.id.okButton).setOnClickListener { sendKey(23) }
+        root.findViewById<Button>(R.id.volumeUpButton).setOnClickListener { sendKey(24) }
+        root.findViewById<Button>(R.id.volumeDownButton).setOnClickListener { sendKey(25) }
+        root.findViewById<Button>(R.id.channelUpButton).setOnClickListener { sendKey(166) }
+        root.findViewById<Button>(R.id.channelDownButton).setOnClickListener { sendKey(167) }
+        root.findViewById<Button>(R.id.muteButton).setOnClickListener { sendKey(164) }
     }
 
     private fun sendKey(keyCode: Int) {
@@ -557,6 +590,24 @@ class MainActivity : Activity() {
         lgSession?.close()
         worker.shutdownNow()
         super.onDestroy()
+    }
+}
+
+@Composable
+private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit) {
+    Surface(color = Color(0xFF111722), shadowElevation = 12.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 42.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            BottomNavButton("←", onBack)
+            BottomNavButton("⌂", onHome)
+            BottomNavButton("⚙", onSettings)
+        }
+    }
+}
+
+@Composable
+private fun BottomNavButton(symbol: String, onClick: () -> Unit) {
+    Box(Modifier.size(62.dp).background(Color(0xFF182335), CircleShape).border(1.dp, Color(0xFF4DD8E8), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        ComposeText(symbol, color = Color(0xFFB8C8E0), fontWeight = FontWeight.SemiBold)
     }
 }
 
