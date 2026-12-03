@@ -68,11 +68,23 @@ class MainActivity : Activity() {
         remotePanel.visibility = View.GONE
         discovery = TvDiscovery(this, ::onTvFound)
 
-        findViewById<Button>(R.id.scanButton).setOnClickListener { startScan() }
-        findViewById<Button>(R.id.manualIpButton).setOnClickListener { showManualIpEntry() }
+        findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
         findViewById<TextView>(R.id.settingsButton).setOnClickListener { showAboutDeveloper() }
         bindRemoteButtons()
-        startScan()
+        statusText.text = "Tap Wi-Fi to discover TVs on the same Wi-Fi or phone hotspot."
+    }
+
+    private fun showConnectionOptions() {
+        AlertDialog.Builder(this)
+            .setTitle("Connect to TV")
+            .setItems(arrayOf("Scan same Wi-Fi / phone hotspot", "Connect using TV IP")) { _, choice ->
+                when (choice) {
+                    0 -> startScan()
+                    1 -> showManualIpEntry()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun showAboutDeveloper() {
