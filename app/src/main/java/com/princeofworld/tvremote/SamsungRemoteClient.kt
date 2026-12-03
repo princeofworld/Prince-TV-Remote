@@ -107,6 +107,14 @@ internal class SamsungRemoteClient(context: Context, private val host: String) {
         private val socket: WebSocket,
         private val client: OkHttpClient
     ) : Closeable {
+        fun launchApp(app: TVApp) {
+            val appId = app.samsungAppId ?: throw IllegalStateException("${app.label} is not available through the Samsung TV app-launch protocol.")
+            val payload = JSONObject().put("method", "ms.channel.emit").put("params", JSONObject()
+                .put("event", "ed.apps.launch").put("to", "host")
+                .put("data", JSONObject().put("appId", appId).put("action_type", "NATIVE_LAUNCH")))
+            check(socket.send(payload.toString())) { "Samsung TV app-launch command could not be sent." }
+        }
+
         fun sendKey(keyCode: Int) {
             val key = keyName(keyCode)
             val payload = JSONObject()
