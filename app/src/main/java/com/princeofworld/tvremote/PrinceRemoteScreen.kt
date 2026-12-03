@@ -105,26 +105,26 @@ fun PrinceRemoteScreen(
                 .background(Panel.copy(alpha = .85f), CircleShape).padding(12.dp)) {
                 NeonButton("⌃", Blue, { guarded(connected, context) { onRemoteKey(19) } },
                     Modifier.align(Alignment.TopCenter).size(66.dp))
-                NeonButton("‹", Mint, { guarded(connected) { onRemoteKey(21) } },
+                NeonButton("‹", Mint, { guarded(connected, context) { onRemoteKey(21) } },
                     Modifier.align(Alignment.CenterStart).size(66.dp))
-                NeonButton("›", Mint, { guarded(connected) { onRemoteKey(22) } },
+                NeonButton("›", Mint, { guarded(connected, context) { onRemoteKey(22) } },
                     Modifier.align(Alignment.CenterEnd).size(66.dp))
-                NeonButton("⌄", Blue, { guarded(connected) { onRemoteKey(20) } },
+                NeonButton("⌄", Blue, { guarded(connected, context) { onRemoteKey(20) } },
                     Modifier.align(Alignment.BottomCenter).size(66.dp))
-                NeonButton("OK", Color(0xFFEAF1FF), { guarded(connected) { onRemoteKey(23) } },
+                NeonButton("OK", Color(0xFFEAF1FF), { guarded(connected, context) { onRemoteKey(23) } },
                     Modifier.align(Alignment.Center).size(112.dp), fontSize = 24)
             }
             Spacer(Modifier.height(22.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically) {
-                Rocker("VOL", Blue, { guarded(connected) { onRemoteKey(24) } },
-                    { guarded(connected) { onRemoteKey(25) } })
+                Rocker("VOL", Blue, { guarded(connected, context) { onRemoteKey(24) } },
+                    { guarded(connected, context) { onRemoteKey(25) } })
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    NeonButton("◁", Muted, { guarded(connected) { onRemoteKey(164) } }, Modifier.size(64.dp))
+                    NeonButton("◁", Muted, { guarded(connected, context) { onRemoteKey(164) } }, Modifier.size(64.dp))
                     Text("Mute", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                 }
-                Rocker("CH", Mint, { guarded(connected) { onRemoteKey(166) } },
-                    { guarded(connected) { onRemoteKey(167) } })
+                Rocker("CH", Mint, { guarded(connected, context) { onRemoteKey(166) } },
+                    { guarded(connected, context) { onRemoteKey(167) } })
             }
             Spacer(Modifier.height(22.dp))
             Text("QUICK LAUNCH", Modifier.fillMaxWidth(), color = Muted, fontSize = 12.sp, letterSpacing = 2.sp)
@@ -141,7 +141,7 @@ fun PrinceRemoteScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         rowApps.forEach { app ->
                             Surface(
-                                modifier = Modifier.weight(1f).height(78.dp).clickable { guarded(connected) { onLaunchApp(app.second) } },
+                                modifier = Modifier.weight(1f).height(78.dp).clickable { guarded(connected, context) { onLaunchApp(app.second) } },
                                 shape = RoundedCornerShape(18.dp), color = Panel,
                                 border = BorderStroke(1.5.dp, app.third)
                             ) {
