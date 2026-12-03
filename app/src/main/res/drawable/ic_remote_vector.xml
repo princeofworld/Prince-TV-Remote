@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Adaptive-icon safe zone: all foreground artwork stays inside the central 66dp area. -->
+    <path
+        android:fillColor="#0F1318"
+        android:pathData="M34,17 L74,17 Q83,17 83,26 L83,82 Q83,91 74,91 L34,91 Q25,91 25,82 L25,26 Q25,17 34,17 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="2.8"
+        android:strokeLineJoin="round" />
+    <!-- Power symbol -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,23 L54,34 M46,28 A11,11 0,1 0,62 28"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Directional pad ring and center OK key -->
+    <path
+        android:fillColor="#102633"
+        android:pathData="M54,39 A19,19 0,1 0,54 77 A19,19 0,1 0,54 39 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="2.2" />
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M54,43 L49,49 L59,49 Z M54,73 L49,67 L59,67 Z M42,58 L48,53 L48,63 Z M66,58 L60,53 L60,63 Z" />
+    <path
+        android:fillColor="#0F1318"
+        android:pathData="M54,51 A7,7 0,1 0,54 65 A7,7 0,1 0,54 51 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M51,56 L57,56 L57,58 L51,58 Z" />
+    <!-- Three tactile control keys -->
+    <path
+        android:fillColor="#12303B"
+        android:pathData="M37,80 Q37,77 40,77 L46,77 Q49,77 49,80 L49,83 Q49,86 46,86 L40,86 Q37,86 37,83 Z
+                          M59,80 Q59,77 62,77 L68,77 Q71,77 71,80 L71,83 Q71,86 68,86 L62,86 Q59,86 59,83 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="1.3" />
+</vector>
