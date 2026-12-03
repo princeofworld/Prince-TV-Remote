@@ -60,7 +60,7 @@ internal class RokuRemoteClient(private val host: String) {
             return vendor && isTv
         }
 
-        fun isRoku(host: String): Boolean = runCatching {
+        fun launch(host: String, appId: String) {\n            require(appId.matches(Regex("[0-9]+"))) { "Invalid Roku channel id." }\n            val connection = URL("http://$host:8060/launch/$appId").openConnection() as HttpURLConnection\n            try {\n                connection.requestMethod = "POST"\n                connection.connectTimeout = 2500\n                connection.readTimeout = 2500\n                connection.doOutput = true\n                if (connection.responseCode !in 200..299) throw IllegalStateException("Roku app launch failed with HTTP ${connection.responseCode}")\n            } finally { connection.disconnect() }\n        }\n\n        fun isRoku(host: String): Boolean = runCatching {
             val connection = URL("http://$host:8060/query/device-info").openConnection() as HttpURLConnection
             try {
                 connection.requestMethod = "GET"
