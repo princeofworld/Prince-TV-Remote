@@ -38,7 +38,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -594,7 +593,7 @@ private val Muted = Color(0xFFAAB7CC)
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
     Pill("VOL",Blue,{onKey(24)},{onKey(25)})
     Column(horizontalAlignment=Alignment.CenterHorizontally) {
-     Box(Modifier.size(58.dp).shadow(8.dp,CircleShape).background(Surface,CircleShape).border(1.dp,Color(0xFF39465A),CircleShape).clickable{onKey(164)},contentAlignment=Alignment.Center){Icon(Icons.AutoMirrored.Filled.VolumeOff,"Mute",tint=Muted)}
+     Box(Modifier.size(58.dp).shadow(8.dp,CircleShape).background(Surface,CircleShape).border(1.dp,Color(0xFF39465A),CircleShape).clickable{onKey(164)},contentAlignment=Alignment.Center){Icon(Icons.Filled.VolumeOff,"Mute",tint=Muted)}
      Text("Mute",color=Muted,fontSize=11.sp)
     }
     Pill("CH",Color(0xFFFFC44D),{onKey(166)},{onKey(167)})
