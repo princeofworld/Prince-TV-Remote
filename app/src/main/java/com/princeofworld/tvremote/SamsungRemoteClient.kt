@@ -146,6 +146,10 @@ internal class SamsungRemoteClient(context: Context, private val host: String) {
             3 -> "KEY_HOME"
             24 -> "KEY_VOLUP"
             25 -> "KEY_VOLDOWN"
+            26 -> "KEY_POWER"
+            164 -> "KEY_MUTE"
+            166 -> "KEY_CHUP"
+            167 -> "KEY_CHDOWN"
             else -> throw IllegalArgumentException("Unsupported Samsung key code: $keyCode")
         }
 
