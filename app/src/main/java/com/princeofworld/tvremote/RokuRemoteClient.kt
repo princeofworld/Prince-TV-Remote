@@ -76,6 +76,25 @@ internal class RokuRemoteClient(private val host: String) {
             }
         }
 
+        fun deviceIdentity(host: String): String? = runCatching {
+            val connection = URL("http://$host:8060/query/device-info").openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 1500
+                connection.readTimeout = 1500
+                if (connection.responseCode !in 200..299) return null
+                val xml = connection.inputStream.bufferedReader().use { it.readText() }
+                if (!isRokuDeviceInfo(xml)) return null
+                val serial = Regex("<serial-number>\\s*([^<]+)\\s*</serial-number>", RegexOption.IGNORE_CASE)
+                    .find(xml)?.groupValues?.getOrNull(1)?.trim()
+                val udn = Regex("<udn>\\s*([^<]+)\\s*</udn>", RegexOption.IGNORE_CASE)
+                    .find(xml)?.groupValues?.getOrNull(1)?.trim()
+                (serial ?: udn)?.takeIf { it.isNotBlank() }?.let { "roku:$it" }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull()
+
         fun isRoku(host: String): Boolean = runCatching {
             val connection = URL("http://$host:8060/query/device-info").openConnection() as HttpURLConnection
             try {
