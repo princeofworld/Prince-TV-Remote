@@ -72,6 +72,11 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
         findViewById<TextView>(R.id.settingsButton).setOnClickListener { showAboutDeveloper() }
+        findViewById<Button>(R.id.youtubeButton).setOnClickListener { launchTvApp("com.google.android.youtube.tv", "com.google.android.youtube", "YouTube") }
+        findViewById<Button>(R.id.playStoreButton).setOnClickListener { launchTvApp("com.android.vending", "Play Store") }
+        findViewById<Button>(R.id.chromeButton).setOnClickListener { launchTvApp("com.android.chrome", "Chrome") }
+        findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp("com.netflix.ninja", "com.netflix.mediaclient", "Netflix") }
+        findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp("com.instagram.android", "Instagram") }
         bindRemoteButtons()
         statusText.text = "●  NOT CONNECTED"
     }
@@ -452,6 +457,14 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun launchTvApp(vararg packageNames: String) {
+        for (packageName in packageNames.dropLast(1)) {
+            val intent = packageManager.getLaunchIntentForPackage(packageName)
+            if (intent != null && runCatching { startActivity(intent) }.isSuccess) return
+        }
+        Toast.makeText(this, "${packageNames.last()} is not installed or cannot be launched on this TV.", Toast.LENGTH_SHORT).show()
     }
 
     private fun bindRemoteButtons() {
