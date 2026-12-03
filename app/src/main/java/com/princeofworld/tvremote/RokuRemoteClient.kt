@@ -76,6 +76,15 @@ internal class RokuRemoteClient(private val host: String) {
             }
         }
 
+        internal fun deviceIdentityFromXml(xml: String): String? {
+            if (!isRokuDeviceInfo(xml)) return null
+            val serial = Regex("<serial-number>\\s*([^<]+)\\s*</serial-number>", RegexOption.IGNORE_CASE)
+                .find(xml)?.groupValues?.getOrNull(1)?.trim()
+            val udn = Regex("<udn>\\s*([^<]+)\\s*</udn>", RegexOption.IGNORE_CASE)
+                .find(xml)?.groupValues?.getOrNull(1)?.trim()
+            return (serial ?: udn)?.takeIf { it.isNotBlank() }?.let { "roku:$it" }
+        }
+
         fun deviceIdentity(host: String): String? = runCatching {
             val connection = URL("http://$host:8060/query/device-info").openConnection() as HttpURLConnection
             try {
@@ -84,12 +93,7 @@ internal class RokuRemoteClient(private val host: String) {
                 connection.readTimeout = 1500
                 if (connection.responseCode !in 200..299) return null
                 val xml = connection.inputStream.bufferedReader().use { it.readText() }
-                if (!isRokuDeviceInfo(xml)) return null
-                val serial = Regex("<serial-number>\\s*([^<]+)\\s*</serial-number>", RegexOption.IGNORE_CASE)
-                    .find(xml)?.groupValues?.getOrNull(1)?.trim()
-                val udn = Regex("<udn>\\s*([^<]+)\\s*</udn>", RegexOption.IGNORE_CASE)
-                    .find(xml)?.groupValues?.getOrNull(1)?.trim()
-                (serial ?: udn)?.takeIf { it.isNotBlank() }?.let { "roku:$it" }
+                deviceIdentityFromXml(xml)
             } finally {
                 connection.disconnect()
             }
