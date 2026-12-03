@@ -49,32 +49,43 @@ internal class HotspotIpDiscovery(
                 Log.w("HotspotIpDiscovery", "Could not enumerate local interfaces", error)
             }
 
-            // Keep the scan bounded: probe one host at a time on this worker pool.
-            // The previous fan-out queued 1,000+ jobs and could overwhelm hotspot
-            // routing / leave a long queue after the user had already selected a TV.
-            for (candidate in candidates) {
-                if (stopped.get()) break
-                if (probe(candidate, 6467) && !stopped.get()) {
-                    onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
-                    continue
+            // Probe in bounded parallel batches: fast enough for a /24 hotspot,
+            // without enqueuing a thousand tasks or starving the discovery worker.
+            val completion = java.util.concurrent.ExecutorCompletionService<Unit>(executor)
+            val iterator = candidates.iterator()
+            while (iterator.hasNext() && !stopped.get()) {
+                var submitted = 0
+                while (iterator.hasNext() && submitted < 32 && !stopped.get()) {
+                    val candidate = iterator.next()
+                    completion.submit {
+                        if (stopped.get()) return@submit
+                        if (probe(candidate, 6467) && !stopped.get()) {
+                            onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
+                            return@submit
+                        }
+                        if (stopped.get()) return@submit
+                        if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
+                            onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
+                            return@submit
+                        }
+                        if (stopped.get()) return@submit
+                        val samsungPort = SamsungRemoteClient.detectApiPort(candidate.host)
+                        if (samsungPort != null && !stopped.get()) {
+                            onFound(DiscoveredTv("Samsung Smart TV", candidate.host, samsungPort, TvProtocol.SAMSUNG_TIZEN))
+                            return@submit
+                        }
+                        if (stopped.get()) return@submit
+                        val lgSecure = probe(candidate, 3001)
+                        val lgPlain = !lgSecure && probe(candidate, 3000)
+                        val lgPort = LgWebOsRemoteClient.preferredPort(lgSecure, lgPlain)
+                        if (lgPort != null && !stopped.get()) {
+                            onFound(DiscoveredTv("Possible LG webOS TV", candidate.host, lgPort, TvProtocol.LG_WEBOS))
+                        }
+                    }
+                    submitted++
                 }
-                if (stopped.get()) break
-                if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
-                    onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
-                    continue
-                }
-                if (stopped.get()) break
-                val samsungPort = SamsungRemoteClient.detectApiPort(candidate.host)
-                if (samsungPort != null && !stopped.get()) {
-                    onFound(DiscoveredTv("Samsung Smart TV", candidate.host, samsungPort, TvProtocol.SAMSUNG_TIZEN))
-                    continue
-                }
-                if (stopped.get()) break
-                val lgSecure = probe(candidate, 3001)
-                val lgPlain = !lgSecure && probe(candidate, 3000)
-                val lgPort = LgWebOsRemoteClient.preferredPort(lgSecure, lgPlain)
-                if (lgPort != null && !stopped.get()) {
-                    onFound(DiscoveredTv("Possible LG webOS TV", candidate.host, lgPort, TvProtocol.LG_WEBOS))
+                repeat(submitted) {
+                    if (!stopped.get()) runCatching { completion.take().get() }
                 }
             }
         }
