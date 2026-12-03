@@ -3,8 +3,6 @@ package com.princeofworld.tvremote
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -94,13 +92,7 @@ class MainActivity : ComponentActivity() {
                 onPower = { sendKey(26) }, onScan = { startScan() },
                 onManualIp = { showManualIpEntry() }, onSelectTv = { beginPairing(it) },
                 onKey = { sendKey(it) }, onAbout = { showAboutDeveloper() },
-                onLaunchApp = { name -> when(name) {
-                    "YouTube" -> launchTvApp("com.google.android.youtube.tv","com.google.android.youtube","YouTube")
-                    "Play Store" -> launchTvApp("com.android.vending","Play Store")
-                    "Chrome" -> launchTvApp("com.android.chrome","Chrome")
-                    "Netflix" -> launchTvApp("com.netflix.ninja","com.netflix.mediaclient","Netflix")
-                    "Instagram" -> launchTvApp("com.instagram.android","Instagram")
-                } }
+                onLaunchApp = { name -> launchTvApp(name) }
             )
         }
     }
@@ -161,17 +153,9 @@ class MainActivity : ComponentActivity() {
         }
 
         addInfoCard("Developer", "Prince")
-        addInfoCard("Mobile  ·  Tap to call", "7842374273") {
-            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:7842374273")))
-        }
-        addInfoCard("Instagram  ·  Tap to open profile", "@princeurfsmart") {
-            val profile = Uri.parse("https://www.instagram.com/princeurfsmart/")
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, profile))
-            } catch (_: Exception) {
-                Toast.makeText(this, "No app available to open Instagram", Toast.LENGTH_SHORT).show()
-            }
-        }
+        // Contact details are display-only: this app never launches phone apps or URLs.
+        addInfoCard("Mobile", "7842374273")
+        addInfoCard("Instagram", "@princeurfsmart")
 
         val dialog = AlertDialog.Builder(this)
             .setView(content)
@@ -423,12 +407,34 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun launchTvApp(vararg packageNames: String) {
-        for (packageName in packageNames.dropLast(1)) {
-            val intent = packageManager.getLaunchIntentForPackage(packageName)
-            if (intent != null && runCatching { startActivity(intent) }.isSuccess) return
+    /** Sends a launch payload to the selected TV over the local network only. */
+    private fun launchTvApp(appName: String) {
+        if (!connectionReady) {
+            Toast.makeText(this, "Please connect to TV first via Wi-Fi", Toast.LENGTH_SHORT).show()
+            return
         }
-        Toast.makeText(this, "${packageNames.last()} is not installed or cannot be launched on this TV.", Toast.LENGTH_SHORT).show()
+        val tv = selectedTv
+        if (tv == null) {
+            Toast.makeText(this, "Please connect to TV first via Wi-Fi", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val tvApp = when (appName) {
+            "YouTube" -> "YouTube"
+            "Netflix" -> "Netflix"
+            "Play Store" -> "PlayStore"
+            "Chrome" -> "Chrome"
+            "Instagram" -> "Instagram"
+            else -> return
+        }
+        val tvDriver = TvAppLaunchDriver(tv.host)
+        worker.execute {
+            val result = runCatching { tvDriver.launch(tvApp) }
+            mainHandler.post {
+                result.onFailure { error ->
+                    Toast.makeText(this, "TV could not launch $appName: ${error.message ?: "App may not be supported"}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun sendKey(keyCode: Int) {
