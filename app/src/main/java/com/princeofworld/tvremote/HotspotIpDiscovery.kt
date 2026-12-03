@@ -79,10 +79,8 @@ internal class HotspotIpDiscovery(
                     } else if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
                         onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
                     } else {
-                        val samsungSecure = probe(candidate, 8002)
-                        val samsungPlain = !samsungSecure && probe(candidate, 8001)
-                        val samsungPort = SamsungRemoteClient.preferredApiPort(samsungSecure, samsungPlain)
-                        if (samsungPort != null && !stopped.get() && SamsungRemoteClient.isSamsung(candidate.host)) {
+                        val samsungPort = if (stopped.get()) null else SamsungRemoteClient.detectApiPort(candidate.host)
+                        if (samsungPort != null && !stopped.get()) {
                             onFound(DiscoveredTv("Samsung Smart TV", candidate.host, samsungPort, TvProtocol.SAMSUNG_TIZEN))
                         } else {
                             val lgSecure = probe(candidate, 3001)
