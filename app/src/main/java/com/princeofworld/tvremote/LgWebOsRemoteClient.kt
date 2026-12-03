@@ -24,13 +24,15 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String, p
     private val preferences = context.applicationContext.getSharedPreferences("tv_remote", Context.MODE_PRIVATE)
 
     fun connect(): Session {
-        val savedKey = preferences.getString("lg_webos_key_$host", null)
+        val savedKey = preferences.getString("lg_webos_key_$credentialHost", null)
         connectOnPort(3001, true, savedKey)?.let { return it }
         return connectOnPort(3000, false, savedKey)
             ?: throw IllegalStateException("LG webOS did not complete registration. Approve the connection prompt on the TV and check local network access.")
     }
 
-    fun pairedDeviceId(): String? = preferences.getString("lg_webos_key_${host}", null)
+    fun hasSavedCredential(): Boolean = !preferences.getString("lg_webos_key_$credentialHost", null).isNullOrBlank()
+
+    fun pairedDeviceId(): String? = preferences.getString("lg_webos_key_$host", null)
         ?.let { java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
 
     private fun connectOnPort(port: Int, secure: Boolean, savedKey: String?): Session? {
@@ -94,7 +96,7 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String, p
             client.dispatcher.executorService.shutdown()
             return null
         }
-        keyResult.get()?.let { preferences.edit().putString("lg_webos_key_$host", it).apply() }
+        keyResult.get()?.let { preferences.edit().putString("lg_webos_key_$host", it).putString("lg_webos_key_$credentialHost", it).apply() }
         return Session(control, pointerSocket.get()!!, client)
     }
 
