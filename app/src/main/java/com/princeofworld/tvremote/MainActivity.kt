@@ -26,6 +26,9 @@ import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
 
 enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN, LG_WEBOS }
 
@@ -59,26 +62,45 @@ class MainActivity : Activity() {
     @Volatile private var lgSession: LgWebOsRemoteClient.Session? = null
     @Volatile private var selectedTv: DiscoveredTv? = null
     private val knownHosts = mutableSetOf<String>()
+    private val composeDiscoveredTvs = mutableStateListOf<DiscoveredTv>()
+    private var composeConnected by mutableStateOf(false)
+    @Volatile private var connectionReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
         client = AtvRemoteClient(this)
-        statusText = findViewById(R.id.statusText)
-        deviceList = findViewById(R.id.deviceList)
-        remotePanel = findViewById(R.id.remotePanel)
-        remotePanel.visibility = View.VISIBLE
+        statusText = TextView(this)
+        deviceList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val composeView = ComposeView(this)
+        remotePanel = composeView
+        setContentView(composeView)
         discovery = TvDiscovery(this, ::onTvFound)
-
-        findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
-        findViewById<TextView>(R.id.settingsButton).setOnClickListener { showAboutDeveloper() }
-        findViewById<Button>(R.id.youtubeButton).setOnClickListener { launchTvApp("com.google.android.youtube.tv", "com.google.android.youtube", "YouTube") }
-        findViewById<Button>(R.id.playStoreButton).setOnClickListener { launchTvApp("com.android.vending", "Play Store") }
-        findViewById<Button>(R.id.chromeButton).setOnClickListener { launchTvApp("com.android.chrome", "Chrome") }
-        findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp("com.netflix.ninja", "com.netflix.mediaclient", "Netflix") }
-        findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp("com.instagram.android", "Instagram") }
-        bindRemoteButtons()
         statusText.text = "●  NOT CONNECTED"
+        composeView.setContent {
+            PrinceRemoteScreen(
+                connected = composeConnected,
+                connectionStatus = statusText.text?.toString() ?: "Ready to scan",
+                discoveredTvs = composeDiscoveredTvs.toList(),
+                onPower = { sendKey(26) },
+                onWifi = { },
+                onScan = { startScan() },
+                onSelectTv = { tv -> beginPairing(tv) },
+                onRemoteKey = { keyCode -> sendKey(keyCode) },
+                onLaunchApp = { packageName ->
+                    when (packageName) {
+                        "com.google.android.youtube.tv" -> launchTvApp("com.google.android.youtube.tv", "com.google.android.youtube", "YouTube")
+                        "com.android.vending" -> launchTvApp("com.android.vending", "Play Store")
+                        "com.android.chrome" -> launchTvApp("com.android.chrome", "Chrome")
+                        "com.netflix.ninja" -> launchTvApp("com.netflix.ninja", "com.netflix.mediaclient", "Netflix")
+                        "com.instagram.android" -> launchTvApp("com.instagram.android", "Instagram")
+                        else -> Unit
+                    }
+                },
+                onBack = { sendKey(4) },
+                onHome = { sendKey(3) },
+                onSettings = { showAboutDeveloper() }
+            )
+        }
     }
 
     private fun showConnectionOptions() {
@@ -232,9 +254,12 @@ class MainActivity : Activity() {
         lgSession?.close()
         lgSession = null
         selectedTv = null
+        connectionReady = false
+        composeConnected = false
         remotePanel.visibility = View.VISIBLE
 
         knownHosts.clear()
+        composeDiscoveredTvs.clear()
         deviceList.removeAllViews()
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
@@ -258,6 +283,7 @@ class MainActivity : Activity() {
                 setOnClickListener { beginPairing(tv) }
             }
             deviceList.addView(button)
+            composeDiscoveredTvs.add(tv)
             statusText.text = "Found ${knownHosts.size} network candidate(s). Compatibility is confirmed only after protocol pairing succeeds."
         }
     }
@@ -303,6 +329,8 @@ class MainActivity : Activity() {
     private fun beginPairing(tv: DiscoveredTv) {
         val attempt = connectionGeneration.incrementAndGet()
         selectedTv = tv
+        connectionReady = false
+        composeConnected = false
         remoteSession?.close()
         remoteSession = null
         samsungSession?.close()
@@ -325,6 +353,8 @@ class MainActivity : Activity() {
                         if (connectionGeneration.get() != attempt) return@post
                         remotePanel.visibility = View.VISIBLE
                         statusText.text = "Roku TV verified on the local network. Remote controls are ready."
+                        connectionReady = true
+                        composeConnected = true
                         Toast.makeText(this, "Roku TV verified", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
@@ -353,6 +383,8 @@ class MainActivity : Activity() {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
                         remotePanel.visibility = View.VISIBLE
                         statusText.text = "Samsung TV connected. Remote controls are ready."
+                        connectionReady = true
+                        composeConnected = true
                         Toast.makeText(this, "Samsung TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
@@ -375,6 +407,8 @@ class MainActivity : Activity() {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
                         remotePanel.visibility = View.VISIBLE
                         statusText.text = "LG webOS connected. Remote controls are ready."
+                        connectionReady = true
+                        composeConnected = true
                         Toast.makeText(this, "LG TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
@@ -427,6 +461,8 @@ class MainActivity : Activity() {
                                                 dialog.dismiss()
                                                 remotePanel.visibility = View.VISIBLE
                                                 statusText.text = "Connected to ${tv.name}. Remote is ready."
+                                                connectionReady = true
+                                                composeConnected = true
                                                 Toast.makeText(this, "TV paired successfully", Toast.LENGTH_SHORT).show()
                                             }
                                         } catch (error: Exception) {
@@ -484,6 +520,10 @@ class MainActivity : Activity() {
     }
 
     private fun sendKey(keyCode: Int) {
+        if (!connectionReady) {
+            Toast.makeText(this, "Connect TV first.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val tv = selectedTv
         if (tv?.protocol == TvProtocol.ROKU_ECP) {
             worker.execute {
