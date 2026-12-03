@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
         deviceList?.let { root.addView(it, LinearLayout.LayoutParams(-1, dp(180))) }
         discoveredTvs.values.forEach(::addTvButton)
         statusText = TextView(this).apply {
-            text = connectionUiStatus.value
+            text = connectionDetail.value
             textSize = 12f
             setTextColor(AndroidColor.rgb(145, 170, 190))
             setPadding(0, dp(4), 0, dp(8))
@@ -319,11 +319,12 @@ class MainActivity : ComponentActivity() {
         lgSession = null
         selectedTv = null
         wasConnected = false
-        retryRunnable?.let(retryHandler::removeCallbacks)
+        retryRunnable?.let { retryHandler.removeCallbacks(it) }
         connectionUiStatus.value = "Connecting"
         setConnectionDetail("Searching local Wi-Fi / hotspot network…")
 
         knownHosts.clear()
+        discoveredTvs.clear()
         deviceList?.removeAllViews()
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
@@ -718,6 +719,9 @@ class MainActivity : ComponentActivity() {
                 retryHandler.post {
                     hotspotIpDiscovery?.stop()
                     hotspotIpDiscovery = null
+                    discovery.stop()
+                    discoveredTvs.clear()
+                    knownHosts.clear()
                     if (selectedTv != null) {
                         closeRemoteSessions()
                         wasConnected = false
@@ -746,7 +750,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scheduleKnownTvReconnect(delayMillis: Long) {
-        retryRunnable?.let(retryHandler::removeCallbacks)
+        retryRunnable?.let { retryHandler.removeCallbacks(it) }
         val task = Runnable { reconnectKnownTv() }
         retryRunnable = task
         retryHandler.postDelayed(task, delayMillis)
@@ -756,7 +760,7 @@ class MainActivity : ComponentActivity() {
         val tv = selectedTv ?: return
         if (wasConnected || !retryInProgress.compareAndSet(false, true)) return
         connectionUiStatus.value = "Connecting"
-        setConnectionDetail("Reconnecting to \${tv.name} at \${tv.host}…")
+        setConnectionDetail("Reconnecting to ${tv.name} at ${tv.host}…")
         worker.execute {
             var android: AtvRemoteClient.RemoteSession? = null
             var samsung: SamsungRemoteClient.Session? = null
@@ -773,14 +777,14 @@ class MainActivity : ComponentActivity() {
                     samsungSession = samsung
                     lgSession = lg
                     wasConnected = true
-                    connectionUiStatus.value = "Connected: \${tv.name} (\${tv.host})"
+                    connectionUiStatus.value = "Connected: ${tv.name} (${tv.host})"
                     setConnectionDetail("TV connection restored automatically.")
                 }
             } catch (error: Exception) {
                 mainHandler.post {
                     wasConnected = false
                     connectionUiStatus.value = "Disconnected"
-                    setConnectionDetail("Reconnect failed: \${error.message ?: "TV is not reachable yet."}")
+                    setConnectionDetail("Reconnect failed: ${error.message ?: "TV is not reachable yet."}")
                     if (!isFinishing && !isDestroyed) scheduleKnownTvReconnect(15_000)
                 }
             } finally {
@@ -792,7 +796,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         networkCallback?.let { callback -> runCatching { connectivityManager.unregisterNetworkCallback(callback) } }
         networkCallback = null
-        retryRunnable?.let(retryHandler::removeCallbacks)
+        retryRunnable?.let { retryHandler.removeCallbacks(it) }
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         discovery.stop()
@@ -801,6 +805,7 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+}
 
 @Composable
 private fun RemoteHeader(onConnect: () -> Unit, onManualConnect: () -> Unit, status: String) {
