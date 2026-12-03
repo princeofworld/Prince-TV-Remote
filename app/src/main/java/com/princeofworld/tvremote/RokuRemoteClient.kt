@@ -16,6 +16,10 @@ internal class RokuRemoteClient(private val host: String) {
             3 -> "Home"
             24 -> "VolumeUp"
             25 -> "VolumeDown"
+            26 -> "PowerOn"
+            164 -> "VolumeMute"
+            166 -> "ChannelUp"
+            167 -> "ChannelDown"
             else -> throw IllegalArgumentException("Unsupported Roku key code: $keyCode")
         }
         request("POST", "/keypress/$key")
