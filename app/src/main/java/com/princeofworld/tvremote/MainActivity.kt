@@ -189,8 +189,12 @@ class MainActivity : Activity() {
         hotspotIpDiscovery?.stop()
         hotspotIpDiscovery = null
         statusText.text = "Searching for supported Android / Google TV, Samsung, LG webOS and Roku TVs on this local network…"
-        discovery.start()
-        mainHandler.postDelayed(hotspotFallback, 2500)
+        // Always schedule the unicast subnet scan, even if Android NSD/mDNS
+        // is unavailable, filtered by a hotspot, or throws on this device.
+        runCatching { discovery.start() }.onFailure {
+            statusText.text = "mDNS unavailable; checking Wi-Fi / hotspot subnet…"
+        }
+        mainHandler.postDelayed(hotspotFallback, 900)
     }
 
     private fun onTvFound(tv: DiscoveredTv) {
@@ -257,9 +261,30 @@ class MainActivity : Activity() {
         if (tv.protocol == TvProtocol.ROKU_ECP) {
             remoteSession?.close()
             remoteSession = null
-            remotePanel.visibility = View.VISIBLE
-            statusText.text = "Connected to Roku TV over local ECP. Use the remote buttons."
-            Toast.makeText(this, "Roku TV selected", Toast.LENGTH_SHORT).show()
+            remotePanel.visibility = View.GONE
+            statusText.text = "Verifying Roku TV and local ECP access…"
+            worker.execute {
+                try {
+                    if (!RokuRemoteClient.isRoku(tv.host)) {
+                        throw IllegalStateException("This device did not identify itself as a Roku TV with ECP enabled.")
+                    }
+                    // A successful device-info response proves the ECP endpoint is reachable.
+                    if (connectionGeneration.get() != attempt) return@execute
+                    mainHandler.post {
+                        if (connectionGeneration.get() != attempt) return@post
+                        remotePanel.visibility = View.VISIBLE
+                        statusText.text = "Roku TV verified on the local network. Remote controls are ready."
+                        Toast.makeText(this, "Roku TV verified", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        if (connectionGeneration.get() != attempt) return@post
+                        remotePanel.visibility = View.GONE
+                        statusText.text = "Roku connection failed: " + (error.message ?: "Check Roku network access.")
+                        Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
             return
         }
         if (tv.protocol == TvProtocol.SAMSUNG_TIZEN) {
