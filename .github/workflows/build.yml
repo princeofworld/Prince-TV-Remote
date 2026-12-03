@@ -2,7 +2,7 @@ name: Build Android TV Remote APK
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "feat/compose-neon-remote-migration"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:

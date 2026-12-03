@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Bold, high-contrast remote silhouette. The adaptive-icon inset is
+         applied by ic_launcher.xml, so the artwork intentionally fills this viewport. -->
+    <path
+        android:fillColor="#202B38"
+        android:pathData="M29,3 L79,3 Q91,3 91,15 L91,93 Q91,105 79,105 L29,105 Q17,105 17,93 L17,15 Q17,3 29,3 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round" />
+
+    <!-- Solid power key -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M51,11 L57,11 L57,27 L51,27 Z" />
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M43,18 A17,17 0,1 0,65 18 L61,22 A11,11 0,1 1,47 22 Z" />
+
+    <!-- Large directional pad with raised cyan arrows -->
+    <path
+        android:fillColor="#101C28"
+        android:pathData="M54,31 A26,26 0,1 0,54 83 A26,26 0,1 0,54 31 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="3.5" />
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M54,34 L44,46 L64,46 Z M54,80 L44,68 L64,68 Z M34,57 L46,47 L46,67 Z M74,57 L62,47 L62,67 Z" />
+    <path
+        android:fillColor="#202B38"
+        android:pathData="M54,49 A8,8 0,1 0,54 65 A8,8 0,1 0,54 49 Z"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="3" />
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M49,55 L59,55 L59,59 L49,59 Z" />
+
+    <!-- Bold tactile shortcut keys -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M31,88 Q31,85 35,85 L47,85 Q51,85 51,89 L51,94 Q51,98 47,98 L35,98 Q31,98 31,94 Z
+                          M57,88 Q57,85 61,85 L73,85 Q77,85 77,89 L77,94 Q77,98 73,98 L61,98 Q57,98 57,94 Z" />
+    <path
+        android:fillColor="#101C28"
+        android:pathData="M35,90 L47,90 L47,93 L35,93 Z M61,90 L73,90 L73,93 L61,93 Z" />
+</vector>
