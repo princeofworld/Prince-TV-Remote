@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#10151F">
+    android:background="#111722">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -17,11 +17,11 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingTop="18dp"
-            android:paddingBottom="18dp">
+            android:paddingBottom="22dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="62dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <Button
@@ -29,9 +29,11 @@
                     android:layout_width="54dp"
                     android:layout_height="54dp"
                     android:text="⏻"
-                    android:textSize="24sp"
-                    android:textColor="#FF648B"
-                    android:backgroundTint="#202A3A" />
+                    android:textSize="25sp"
+                    android:textColor="#FF667C"
+                    android:background="@drawable/bg_power_neon"
+                    android:stateListAnimator="@null"
+                    android:padding="0dp" />
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -39,23 +41,25 @@
                     android:gravity="center"
                     android:text="Prince"
                     android:textColor="#F1F5FF"
-                    android:textSize="25sp"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
                 <Button
                     android:id="@+id/wifiButton"
                     android:layout_width="58dp"
                     android:layout_height="54dp"
                     android:text="⌁"
-                    android:textSize="27sp"
-                    android:textColor="#65D7F5"
-                    android:backgroundTint="#202A3A" />
+                    android:textSize="30sp"
+                    android:textColor="#48DDF7"
+                    android:background="@drawable/bg_wifi_neon"
+                    android:stateListAnimator="@null"
+                    android:padding="0dp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/statusText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="9dp"
                 android:gravity="center"
                 android:text="●  NOT CONNECTED"
                 android:textColor="#AAB7CC"
@@ -65,126 +69,184 @@
                 android:id="@+id/remotePanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="22dp"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="visible">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                <FrameLayout
+                    android:layout_width="286dp"
+                    android:layout_height="286dp"
+                    android:background="@drawable/bg_dpad_outer">
+
                     <Button
                         android:id="@+id/upButton"
-                        android:layout_width="100dp"
-                        android:layout_height="62dp"
+                        android:layout_width="104dp"
+                        android:layout_height="96dp"
+                        android:layout_gravity="top|center_horizontal"
+                        android:layout_marginTop="8dp"
                         android:text="⌃"
-                        android:textSize="27sp"
-                        android:textColor="#68AFFF"
-                        android:backgroundTint="#202B3E" />
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-                        <Button
-                            android:id="@+id/leftButton"
-                            android:layout_width="100dp"
-                            android:layout_height="76dp"
-                            android:text="‹"
-                            android:textSize="32sp"
-                            android:textColor="#5CE0C5"
-                            android:backgroundTint="#202B3E" />
-                        <Button
-                            android:id="@+id/okButton"
-                            android:layout_width="112dp"
-                            android:layout_height="76dp"
-                            android:text="OK"
-                            android:textSize="22sp"
-                            android:textColor="#F1F5FF"
-                            android:backgroundTint="#34435B" />
-                        <Button
-                            android:id="@+id/rightButton"
-                            android:layout_width="100dp"
-                            android:layout_height="76dp"
-                            android:text="›"
-                            android:textSize="32sp"
-                            android:textColor="#5CE0C5"
-                            android:backgroundTint="#202B3E" />
-                    </LinearLayout>
+                        android:textSize="34sp"
+                        android:textColor="#69B5FF"
+                        android:background="@android:color/transparent"
+                        android:stateListAnimator="@null"
+                        android:padding="0dp" />
+                    <Button
+                        android:id="@+id/leftButton"
+                        android:layout_width="94dp"
+                        android:layout_height="104dp"
+                        android:layout_gravity="center_vertical|start"
+                        android:layout_marginStart="7dp"
+                        android:text="‹"
+                        android:textSize="39sp"
+                        android:textColor="#5CE4C7"
+                        android:background="@android:color/transparent"
+                        android:stateListAnimator="@null"
+                        android:padding="0dp" />
+                    <Button
+                        android:id="@+id/rightButton"
+                        android:layout_width="94dp"
+                        android:layout_height="104dp"
+                        android:layout_gravity="center_vertical|end"
+                        android:layout_marginEnd="7dp"
+                        android:text="›"
+                        android:textSize="39sp"
+                        android:textColor="#5CE4C7"
+                        android:background="@android:color/transparent"
+                        android:stateListAnimator="@null"
+                        android:padding="0dp" />
                     <Button
                         android:id="@+id/downButton"
-                        android:layout_width="100dp"
-                        android:layout_height="62dp"
+                        android:layout_width="104dp"
+                        android:layout_height="96dp"
+                        android:layout_gravity="bottom|center_horizontal"
+                        android:layout_marginBottom="8dp"
                         android:text="⌄"
-                        android:textSize="27sp"
-                        android:textColor="#68AFFF"
-                        android:backgroundTint="#202B3E" />
-                </LinearLayout>
+                        android:textSize="34sp"
+                        android:textColor="#69B5FF"
+                        android:background="@android:color/transparent"
+                        android:stateListAnimator="@null"
+                        android:padding="0dp" />
+                    <Button
+                        android:id="@+id/okButton"
+                        android:layout_width="112dp"
+                        android:layout_height="112dp"
+                        android:layout_gravity="center"
+                        android:text="OK"
+                        android:textSize="25sp"
+                        android:textColor="#F1F5FF"
+                        android:background="@drawable/bg_ok_circle"
+                        android:stateListAnimator="@null"
+                        android:padding="0dp" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="22dp"
                     android:gravity="center"
                     android:orientation="horizontal">
+
                     <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:layout_width="78dp"
+                        android:layout_height="164dp"
+                        android:orientation="vertical"
                         android:gravity="center"
-                        android:orientation="vertical">
+                        android:background="@drawable/bg_volume_neon">
                         <Button
                             android:id="@+id/volumeUpButton"
                             android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:text="+  VOL"
-                            android:textColor="#69B6FF"
-                            android:backgroundTint="#202B3E" />
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:text="+"
+                            android:textSize="27sp"
+                            android:textColor="#65B5FF"
+                            android:background="@android:color/transparent"
+                            android:stateListAnimator="@null" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="VOL"
+                            android:textSize="13sp"
+                            android:textColor="#D8E2F1" />
                         <Button
                             android:id="@+id/volumeDownButton"
                             android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:text="−  VOL"
-                            android:textColor="#69B6FF"
-                            android:backgroundTint="#202B3E" />
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:text="−"
+                            android:textSize="27sp"
+                            android:textColor="#65B5FF"
+                            android:background="@android:color/transparent"
+                            android:stateListAnimator="@null" />
                     </LinearLayout>
-                    <Button
-                        android:id="@+id/muteButton"
-                        android:layout_width="84dp"
-                        android:layout_height="72dp"
-                        android:layout_marginHorizontal="8dp"
-                        android:text="Mute"
-                        android:textColor="#B8C4D7"
-                        android:backgroundTint="#202B3E" />
+
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:layout_marginHorizontal="22dp"
                         android:gravity="center"
                         android:orientation="vertical">
                         <Button
+                            android:id="@+id/muteButton"
+                            android:layout_width="62dp"
+                            android:layout_height="62dp"
+                            android:text="◁"
+                            android:textSize="23sp"
+                            android:textColor="#AAB7CC"
+                            android:background="@drawable/bg_ok_circle"
+                            android:stateListAnimator="@null"
+                            android:padding="0dp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Mute"
+                            android:textSize="11sp"
+                            android:textColor="#AAB7CC" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="78dp"
+                        android:layout_height="164dp"
+                        android:orientation="vertical"
+                        android:gravity="center"
+                        android:background="@drawable/bg_channel_neon">
+                        <Button
                             android:id="@+id/channelUpButton"
                             android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:text="+  CH"
-                            android:textColor="#5CE0C5"
-                            android:backgroundTint="#202B3E" />
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:text="+"
+                            android:textSize="27sp"
+                            android:textColor="#FFC44D"
+                            android:background="@android:color/transparent"
+                            android:stateListAnimator="@null" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="CH"
+                            android:textSize="13sp"
+                            android:textColor="#D8E2F1" />
                         <Button
                             android:id="@+id/channelDownButton"
                             android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:text="−  CH"
-                            android:textColor="#5CE0C5"
-                            android:backgroundTint="#202B3E" />
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:text="−"
+                            android:textSize="27sp"
+                            android:textColor="#FFC44D"
+                            android:background="@android:color/transparent"
+                            android:stateListAnimator="@null" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="27dp"
                     android:text="QUICK LAUNCH"
                     android:textColor="#AAB7CC"
                     android:textSize="12sp"
@@ -193,54 +255,64 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="12dp"
                     android:gravity="center"
                     android:orientation="horizontal">
                     <Button
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="82dp"
                         android:layout_weight="1"
                         android:text="▶\nYouTube"
-                        android:textColor="#FF657A"
-                        android:backgroundTint="#202B3E" />
+                        android:textSize="15sp"
+                        android:textColor="#FF647A"
+                        android:background="@drawable/bg_tile_youtube"
+                        android:stateListAnimator="@null" />
                     <Button
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="82dp"
                         android:layout_weight="1"
-                        android:layout_marginHorizontal="6dp"
+                        android:layout_marginHorizontal="8dp"
                         android:text="▶\nPlay Store"
+                        android:textSize="15sp"
                         android:textColor="#5CE0C5"
-                        android:backgroundTint="#202B3E" />
+                        android:background="@drawable/bg_tile_play"
+                        android:stateListAnimator="@null" />
                     <Button
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="82dp"
                         android:layout_weight="1"
                         android:text="◉\nChrome"
+                        android:textSize="15sp"
                         android:textColor="#F4C45D"
-                        android:backgroundTint="#202B3E" />
+                        android:background="@drawable/bg_tile_chrome"
+                        android:stateListAnimator="@null" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:gravity="center"
                     android:orientation="horizontal">
                     <Button
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
+                        android:layout_height="82dp"
                         android:layout_weight="1"
                         android:text="N\nNetflix"
-                        android:textColor="#FF657A"
-                        android:backgroundTint="#20202A" />
+                        android:textSize="15sp"
+                        android:textColor="#FF647A"
+                        android:background="@drawable/bg_tile_netflix"
+                        android:stateListAnimator="@null" />
                     <Button
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
+                        android:layout_height="82dp"
                         android:layout_weight="1"
-                        android:layout_marginHorizontal="6dp"
+                        android:layout_marginHorizontal="8dp"
                         android:text="◎\nInstagram"
+                        android:textSize="15sp"
                         android:textColor="#D88BFF"
-                        android:backgroundTint="#202B3E" />
+                        android:background="@drawable/bg_tile_instagram"
+                        android:stateListAnimator="@null" />
                     <View
                         android:layout_width="0dp"
                         android:layout_height="1dp"
@@ -250,34 +322,35 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="25dp"
                     android:gravity="center"
                     android:orientation="horizontal">
                     <Button
                         android:id="@+id/backButton"
-                        android:layout_width="0dp"
-                        android:layout_height="54dp"
-                        android:layout_weight="1"
+                        android:layout_width="62dp"
+                        android:layout_height="62dp"
                         android:text="←"
-                        android:textSize="22sp"
+                        android:textSize="25sp"
                         android:textColor="#B8C8E0"
-                        android:backgroundTint="#202B3E" />
+                        android:background="@drawable/bg_bottom_circle"
+                        android:stateListAnimator="@null"
+                        android:padding="0dp" />
                     <Button
                         android:id="@+id/homeButton"
-                        android:layout_width="0dp"
-                        android:layout_height="54dp"
-                        android:layout_weight="1"
-                        android:layout_marginHorizontal="12dp"
+                        android:layout_width="62dp"
+                        android:layout_height="62dp"
+                        android:layout_marginHorizontal="38dp"
                         android:text="⌂"
-                        android:textSize="22sp"
+                        android:textSize="25sp"
                         android:textColor="#B8C8E0"
-                        android:backgroundTint="#202B3E" />
+                        android:background="@drawable/bg_bottom_circle"
+                        android:stateListAnimator="@null"
+                        android:padding="0dp" />
                     <TextView
                         android:id="@+id/settingsButton"
-                        android:layout_width="0dp"
-                        android:layout_height="54dp"
-                        android:layout_weight="1"
-                        android:background="#202B3E"
+                        android:layout_width="62dp"
+                        android:layout_height="62dp"
+                        android:background="@drawable/bg_bottom_circle"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
