@@ -123,6 +123,13 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
         override fun close() { pointer.close(1000, "Remote closed"); control.close(1000, "Remote closed"); client.dispatcher.executorService.shutdown() }
     }
     companion object {
+        /** Prefer the secure webOS SSAP channel, falling back to legacy plain WebSocket. */
+        internal fun preferredPort(secureReachable: Boolean, plainReachable: Boolean): Int? = when {
+            secureReachable -> 3001
+            plainReachable -> 3000
+            else -> null
+        }
+
         internal fun pointerCommand(name: String): String {
             require(name in setOf("UP", "DOWN", "LEFT", "RIGHT", "ENTER", "BACK", "HOME"))
             return "type:button\nname:$name\n\n"
