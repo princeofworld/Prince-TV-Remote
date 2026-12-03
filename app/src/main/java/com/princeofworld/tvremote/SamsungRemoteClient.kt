@@ -180,7 +180,12 @@ internal class SamsungRemoteClient(context: Context, private val host: String) {
             }
         }.getOrDefault(false)
 
-        fun isSamsung(host: String): Boolean =
-            isSamsungApiAt(host, 8001, false) || isSamsungApiAt(host, 8002, true)
+        internal fun detectApiPort(host: String): Int? {
+            val secureReachable = isSamsungApiAt(host, 8002, true)
+            val plainReachable = !secureReachable && isSamsungApiAt(host, 8001, false)
+            return preferredApiPort(secureReachable, plainReachable)
+        }
+
+        fun isSamsung(host: String): Boolean = detectApiPort(host) != null
     }
 }
