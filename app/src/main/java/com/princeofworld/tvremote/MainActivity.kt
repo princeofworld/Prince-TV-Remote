@@ -67,6 +67,17 @@ class MainActivity : Activity() {
     }
 
     private fun startScan() {
+        // A fresh scan must not leave the previous TV session active or send
+        // subsequent button presses to a device that is no longer selected.
+        remoteSession?.close()
+        remoteSession = null
+        samsungSession?.close()
+        samsungSession = null
+        lgSession?.close()
+        lgSession = null
+        selectedTv = null
+        remotePanel.visibility = View.GONE
+
         knownHosts.clear()
         deviceList.removeAllViews()
         mainHandler.removeCallbacks(hotspotFallback)
