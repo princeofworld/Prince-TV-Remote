@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0F1318))) {
                     Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 92.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         RemoteHeader(onConnect = { showConnectionOptions() }, status = "●  NOT CONNECTED")
@@ -712,17 +712,20 @@ private fun NeonAction(label: String, onClick: () -> Unit, fill: Color = Color(0
 private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     Surface(color = Color(0xFF0F1318), shadowElevation = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 42.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            BottomNavButton("←", onBack)
-            BottomNavButton("⌂", onHome)
-            BottomNavButton("⚙", onSettings)
+            BottomNavButton("←", "Back", onBack)
+            BottomNavButton("⌂", "Home", onHome)
+            BottomNavButton("⚙", "Settings", onSettings)
         }
     }
 }
 
 @Composable
-private fun BottomNavButton(symbol: String, onClick: () -> Unit) {
-    Box(Modifier.size(62.dp).background(Color(0xFF182335), CircleShape).border(1.dp, Color(0xFF4DD8E8), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        ComposeText(symbol, color = Color(0xFFB8C8E0), fontWeight = FontWeight.SemiBold)
+private fun BottomNavButton(symbol: String, label: String, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(48.dp).background(Color(0xFF182335), CircleShape).border(1.dp, Color(0xFF4DD8E8), CircleShape), contentAlignment = Alignment.Center) {
+            ComposeText(symbol, color = Color(0xFFB8C8E0), fontWeight = FontWeight.SemiBold)
+        }
+        ComposeText(label, color = Color(0xFFB8C8E0), modifier = Modifier.padding(top = 3.dp))
     }
 }
 
