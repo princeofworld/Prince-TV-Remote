@@ -27,6 +27,16 @@ class MultiBrandDriverProtocolTest {
     }
 
     @Test
+    fun vendorDiscoveryPrefersSecurePortsAndReportsLegacyFallbacks() {
+        assertEquals(8002, SamsungRemoteClient.preferredApiPort(true, true))
+        assertEquals(8001, SamsungRemoteClient.preferredApiPort(false, true))
+        assertEquals(null, SamsungRemoteClient.preferredApiPort(false, false))
+        assertEquals(3001, LgWebOsRemoteClient.preferredPort(true, true))
+        assertEquals(3000, LgWebOsRemoteClient.preferredPort(false, true))
+        assertEquals(null, LgWebOsRemoteClient.preferredPort(false, false))
+    }
+
+    @Test
     fun lgWebOsMapsPointerAndVolumeCommands() {
         assertEquals("type:button\nname:UP\n\n", LgWebOsRemoteClient.pointerCommand("UP"))
         assertEquals("type:button\nname:ENTER\n\n", LgWebOsRemoteClient.pointerCommand("ENTER"))
