@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 ) { contentPadding ->
                     Box(
                         Modifier.fillMaxSize()
-                            .background(Brush.verticalGradient(listOf(Color(0xFF101923), Color(0xFF0F1318), Color(0xFF101B25))))
+                            .background(Color(0xFF0F1318))
                             .padding(contentPadding)
                     ) {
                         Box(
