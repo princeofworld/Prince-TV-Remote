@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#111722">
+    android:background="#0F1318">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -39,9 +39,9 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="Prince"
+                    android:text="Prince TV Remote"
                     android:textColor="#F1F5FF"
-                    android:textSize="27sp"
+                    android:textSize="21sp"
                     android:textStyle="bold" />
                 <Button
                     android:id="@+id/wifiButton"
@@ -61,7 +61,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="9dp"
                 android:gravity="center"
-                android:text="●  NOT CONNECTED"
+                android:text="●  WI-FI  •  NOT CONNECTED"
                 android:textColor="#AAB7CC"
                 android:textSize="13sp" />
 
