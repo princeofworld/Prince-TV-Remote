@@ -3,8 +3,6 @@ package com.princeofworld.tvremote
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -215,17 +213,10 @@ class MainActivity : ComponentActivity() {
         }
 
         addInfoCard("Developer", "Prince")
-        addInfoCard("Mobile  ·  Tap to call", "7842374273") {
-            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:7842374273")))
-        }
-        addInfoCard("Instagram  ·  Tap to open profile", "@princeurfsmart") {
-            val profile = Uri.parse("https://www.instagram.com/princeurfsmart/")
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, profile))
-            } catch (_: Exception) {
-                Toast.makeText(this, "No app available to open Instagram", Toast.LENGTH_SHORT).show()
-            }
-        }
+        // Developer contact details are intentionally display-only.
+        // This remote app never launches apps or URLs on the phone.
+        addInfoCard("Mobile", "7842374273")
+        addInfoCard("Instagram", "@princeurfsmart")
 
         val dialog = AlertDialog.Builder(this)
             .setView(content)
