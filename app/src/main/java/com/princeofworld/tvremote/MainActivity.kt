@@ -40,12 +40,25 @@ class MainActivity : Activity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val pairedDeviceStore by lazy { PairedDeviceStore(this) }
+    @Volatile private var autoReconnectTarget: PairedTv? = null
+    @Volatile private var autoReconnectCandidateBusy = false
+    private var autoReconnectChecked = false
+    private val autoReconnectTimeout = Runnable {
+        if (autoReconnectTarget != null && selectedTv == null) {
+            autoReconnectTarget = null
+            hotspotIpDiscovery?.stop()
+            hotspotIpDiscovery = null
+            discovery.stop()
+            statusText.text = "●  NOT CONNECTED"
+        }
+    }
     private lateinit var client: AtvRemoteClient
     private lateinit var discovery: TvDiscovery
     private var hotspotIpDiscovery: HotspotIpDiscovery? = null
     private val hotspotFallback = Runnable {
         if (!isFinishing && !isDestroyed) {
-            statusText.text = "mDNS scan running; checking the local network too…"
+            statusText.text = if (autoReconnectTarget != null) "•  CONNECTING..." else "mDNS scan running; checking the local network too…"
             hotspotIpDiscovery?.stop()
             hotspotIpDiscovery = HotspotIpDiscovery(::onTvFound).also { it.start() }
         }
@@ -79,6 +92,137 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp("com.instagram.android", "Instagram") }
         bindRemoteButtons()
         statusText.text = "●  NOT CONNECTED"
+    }
+
+    override fun onStart() {
+        super.onStart()
+        autoReconnectLastDevice()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        autoReconnectLastDevice()
+    }
+
+    override fun onStop() {
+        mainHandler.removeCallbacks(autoReconnectTimeout)
+        mainHandler.removeCallbacks(hotspotFallback)
+        hotspotIpDiscovery?.stop()
+        hotspotIpDiscovery = null
+        discovery.stop()
+        autoReconnectTarget = null
+        autoReconnectChecked = false
+        super.onStop()
+    }
+
+    private fun autoReconnectLastDevice() {
+        if (autoReconnectChecked || isFinishing || isDestroyed) return
+        autoReconnectChecked = true
+        if (selectedTv != null) return
+        val saved = pairedDeviceStore.last()
+        if (saved == null) {
+            statusText.text = "●  NOT CONNECTED"
+            return
+        }
+        autoReconnectTarget = saved
+        statusText.text = "•  CONNECTING..."
+        val attempt = connectionGeneration.incrementAndGet()
+        worker.execute {
+            val connected = runCatching {
+                val tv = DiscoveredTv(saved.displayName, saved.ip, portFor(saved.protocol), saved.protocol)
+                val identity = reconnectToSavedTv(tv, saved)
+                identity
+            }
+            mainHandler.post {
+                if (connectionGeneration.get() != attempt || isFinishing || isDestroyed) return@post
+                connected.onSuccess { identity ->
+                    finishAutoReconnect(
+                        DiscoveredTv(saved.displayName, saved.ip, portFor(saved.protocol), saved.protocol),
+                        saved,
+                        identity
+                    )
+                }.onFailure {
+                    startAutoReconnectScan(saved, attempt)
+                }
+            }
+        }
+    }
+
+    private fun portFor(protocol: TvProtocol): Int = when (protocol) {
+        TvProtocol.ANDROID_TV_REMOTE_V2 -> 6467
+        TvProtocol.SAMSUNG_TIZEN -> 8002
+        TvProtocol.LG_WEBOS -> 3001
+        TvProtocol.ROKU_ECP -> 8060
+    }
+
+    /** Reuses only credentials already granted during the original pairing. */
+    private fun reconnectToSavedTv(tv: DiscoveredTv, saved: PairedTv): String {
+        return when (tv.protocol) {
+            TvProtocol.ANDROID_TV_REMOTE_V2 -> {
+                val session = client.connect(tv.host, saved.deviceId.takeIf { it.isNotBlank() })
+                remoteSession?.close()
+                remoteSession = session
+                client.pairedFingerprint(tv.host) ?: saved.deviceId
+            }
+            TvProtocol.SAMSUNG_TIZEN -> {
+                val samsung = SamsungRemoteClient(this, tv.host, saved.ip)
+                check(samsung.hasSavedCredential()) { "Saved Samsung authorization is unavailable." }
+                val session = samsung.connect()
+                samsungSession?.close()
+                samsungSession = session
+                samsung.pairedDeviceId() ?: saved.deviceId
+            }
+            TvProtocol.LG_WEBOS -> {
+                val lg = LgWebOsRemoteClient(this, tv.host, saved.ip)
+                check(lg.hasSavedCredential()) { "Saved LG authorization is unavailable." }
+                val session = lg.connect()
+                lgSession?.close()
+                lgSession = session
+                lg.pairedDeviceId() ?: saved.deviceId
+            }
+            TvProtocol.ROKU_ECP -> {
+                check(RokuRemoteClient.isRoku(tv.host)) { "Saved Roku TV is not reachable." }
+                val identity = RokuRemoteClient.deviceIdentity(tv.host)
+                if (saved.deviceId.startsWith("roku:") && identity != saved.deviceId) {
+                    throw IllegalStateException("A different Roku device responded at the saved address.")
+                }
+                identity ?: saved.deviceId
+            }
+        }
+    }
+
+    private fun startAutoReconnectScan(saved: PairedTv, attempt: Int) {
+        if (connectionGeneration.get() != attempt || autoReconnectTarget == null) return
+        statusText.text = "•  CONNECTING..."
+        runCatching { discovery.start() }
+        mainHandler.removeCallbacks(hotspotFallback)
+        mainHandler.postDelayed(hotspotFallback, 900)
+        mainHandler.removeCallbacks(autoReconnectTimeout)
+        mainHandler.postDelayed(autoReconnectTimeout, 15_000)
+    }
+
+    private fun finishAutoReconnect(tv: DiscoveredTv, saved: PairedTv, identity: String) {
+        if (autoReconnectTarget == null || isFinishing || isDestroyed) return
+        autoReconnectTarget = null
+        mainHandler.removeCallbacks(autoReconnectTimeout)
+        mainHandler.removeCallbacks(hotspotFallback)
+        hotspotIpDiscovery?.stop()
+        hotspotIpDiscovery = null
+        discovery.stop()
+        selectedTv = tv
+        pairedDeviceStore.save(saved.copy(ip = tv.host, deviceId = identity))
+        remotePanel.visibility = View.VISIBLE
+        statusText.text = "●  CONNECTED: ${saved.displayName}"
+    }
+
+    private fun persistPairedTv(tv: DiscoveredTv, identity: String?) {
+        val id = identity?.takeIf { it.isNotBlank() }
+            ?: "${tv.protocol.name.lowercase()}:${tv.name.lowercase()}"
+        pairedDeviceStore.save(
+            PairedTv(tv.host, tv.protocol.name, tv.protocol, tv.name, id)
+        )
+        autoReconnectTarget = null
+        mainHandler.removeCallbacks(autoReconnectTimeout)
     }
 
     private fun showConnectionOptions() {
@@ -224,6 +368,10 @@ class MainActivity : Activity() {
     }
 
     private fun startScan() {
+        autoReconnectTarget = null
+        autoReconnectChecked = true
+        autoReconnectCandidateBusy = false
+        mainHandler.removeCallbacks(autoReconnectTimeout)
         connectionGeneration.incrementAndGet()
         remoteSession?.close()
         remoteSession = null
@@ -250,6 +398,22 @@ class MainActivity : Activity() {
 
     private fun onTvFound(tv: DiscoveredTv) {
         runOnUiThread {
+            val saved = autoReconnectTarget
+            if (saved != null) {
+                if (tv.protocol != saved.protocol || autoReconnectCandidateBusy) return@runOnUiThread
+                autoReconnectCandidateBusy = true
+                val attempt = connectionGeneration.get()
+                val candidate = DiscoveredTv(saved.displayName, tv.host, tv.port, saved.protocol)
+                worker.execute {
+                    val result = runCatching { reconnectToSavedTv(candidate, saved) }
+                    mainHandler.post {
+                        autoReconnectCandidateBusy = false
+                        if (connectionGeneration.get() != attempt || autoReconnectTarget == null) return@post
+                        result.onSuccess { identity -> finishAutoReconnect(candidate, saved, identity) }
+                    }
+                }
+                return@runOnUiThread
+            }
             val key = "${tv.host}:${tv.port}"
             if (!knownHosts.add(key)) return@runOnUiThread
             val button = Button(this).apply {
@@ -301,6 +465,8 @@ class MainActivity : Activity() {
         dialog.show()
     }
     private fun beginPairing(tv: DiscoveredTv) {
+        autoReconnectTarget = null
+        mainHandler.removeCallbacks(autoReconnectTimeout)
         val attempt = connectionGeneration.incrementAndGet()
         selectedTv = tv
         remoteSession?.close()
@@ -321,10 +487,12 @@ class MainActivity : Activity() {
                     }
                     // A successful device-info response proves the ECP endpoint is reachable.
                     if (connectionGeneration.get() != attempt) return@execute
+                    val identity = RokuRemoteClient.deviceIdentity(tv.host)
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
+                        persistPairedTv(tv, identity)
                         remotePanel.visibility = View.VISIBLE
-                        statusText.text = "Roku TV verified on the local network. Remote controls are ready."
+                        statusText.text = "●  CONNECTED: ${tv.name}"
                         Toast.makeText(this, "Roku TV verified", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
@@ -346,13 +514,16 @@ class MainActivity : Activity() {
             statusText.text = "Waiting for Samsung TV approval… Accept the remote-control prompt on the TV."
             worker.execute {
                 try {
-                    val session = SamsungRemoteClient(this, tv.host).connect()
+                    val samsungClient = SamsungRemoteClient(this, tv.host)
+                    val session = samsungClient.connect()
                     if (connectionGeneration.get() != attempt) { session.close(); return@execute }
                     samsungSession = session
+                    val identity = samsungClient.pairedDeviceId()
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
+                        persistPairedTv(tv, identity)
                         remotePanel.visibility = View.VISIBLE
-                        statusText.text = "Samsung TV connected. Remote controls are ready."
+                        statusText.text = "●  CONNECTED: ${tv.name}"
                         Toast.makeText(this, "Samsung TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
@@ -368,13 +539,16 @@ class MainActivity : Activity() {
             statusText.text = "Waiting for LG webOS approval… Accept the connection prompt on the TV."
             worker.execute {
                 try {
-                    val session = LgWebOsRemoteClient(this, tv.host).connect()
+                    val lgClient = LgWebOsRemoteClient(this, tv.host)
+                    val session = lgClient.connect()
                     if (connectionGeneration.get() != attempt) { session.close(); return@execute }
                     lgSession = session
+                    val identity = lgClient.pairedDeviceId()
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
+                        persistPairedTv(tv, identity)
                         remotePanel.visibility = View.VISIBLE
-                        statusText.text = "LG webOS connected. Remote controls are ready."
+                        statusText.text = "●  CONNECTED: ${tv.name}"
                         Toast.makeText(this, "LG TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
@@ -422,11 +596,13 @@ class MainActivity : Activity() {
                                             val session = pairing.finish(code)
                                             if (connectionGeneration.get() != attempt) { session.close(); return@execute }
                                             remoteSession = session
+                                            val identity = client.pairedFingerprint(tv.host)
                                             mainHandler.post {
                                                 if (connectionGeneration.get() != attempt) { session.close(); return@post }
                                                 dialog.dismiss()
+                                                persistPairedTv(tv, identity)
                                                 remotePanel.visibility = View.VISIBLE
-                                                statusText.text = "Connected to ${tv.name}. Remote is ready."
+                                                statusText.text = "●  CONNECTED: ${tv.name}"
                                                 Toast.makeText(this, "TV paired successfully", Toast.LENGTH_SHORT).show()
                                             }
                                         } catch (error: Exception) {
@@ -549,6 +725,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(autoReconnectTimeout)
         mainHandler.removeCallbacks(hotspotFallback)
         hotspotIpDiscovery?.stop()
         discovery.stop()
