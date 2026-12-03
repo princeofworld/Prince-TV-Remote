@@ -1,6 +1,7 @@
 package com.princeofworld.tvremote
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -51,6 +52,7 @@ class MainActivity : Activity() {
     }
     private lateinit var statusText: TextView
     private lateinit var deviceList: LinearLayout
+    private var connectionSheet: Dialog? = null
     private lateinit var remotePanel: View
     @Volatile private var remoteSession: AtvRemoteClient.RemoteSession? = null
     @Volatile private var samsungSession: SamsungRemoteClient.Session? = null
@@ -65,7 +67,7 @@ class MainActivity : Activity() {
         statusText = findViewById(R.id.statusText)
         deviceList = findViewById(R.id.deviceList)
         remotePanel = findViewById(R.id.remotePanel)
-        remotePanel.visibility = View.GONE
+        remotePanel.visibility = View.VISIBLE
         discovery = TvDiscovery(this, ::onTvFound)
 
         findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
@@ -75,16 +77,60 @@ class MainActivity : Activity() {
     }
 
     private fun showConnectionOptions() {
-        AlertDialog.Builder(this)
-            .setTitle("Connect to TV")
-            .setItems(arrayOf("Scan same Wi-Fi / phone hotspot", "Connect using TV IP")) { _, choice ->
-                when (choice) {
-                    0 -> startScan()
-                    1 -> showManualIpEntry()
-                }
+        connectionSheet?.dismiss()
+        fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(18), dp(22), dp(24))
+            background = GradientDrawable().apply {
+                setColor(AndroidColor.rgb(21, 28, 41))
+                cornerRadii = floatArrayOf(dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), 0f, 0f, 0f, 0f)
             }
-            .setNegativeButton("Close", null)
-            .show()
+        }
+        root.addView(TextView(this).apply {
+            text = "Connect to TV"
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(AndroidColor.WHITE)
+        })
+        root.addView(TextView(this).apply {
+            text = "Choose discovery on the same Wi-Fi / phone hotspot, or enter the TV IP address."
+            textSize = 14f
+            setTextColor(AndroidColor.rgb(174, 188, 208))
+            setPadding(0, dp(6), 0, dp(14))
+        })
+        fun actionButton(label: String, action: () -> Unit) {
+            root.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(8) })
+        }
+        actionButton("Scan same Wi-Fi / phone hotspot") { startScan() }
+        actionButton("Connect using TV IP") { showManualIpEntry() }
+        root.addView(TextView(this).apply {
+            text = "AVAILABLE TVs"
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(AndroidColor.rgb(130, 153, 184))
+            setPadding(0, dp(10), 0, dp(6))
+        })
+        deviceList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(deviceList, LinearLayout.LayoutParams(-1, dp(180)))
+        val dialog = Dialog(this)
+        dialog.setContentView(root)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setLayout(-1, -2)
+            setGravity(Gravity.BOTTOM)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply { dimAmount = 0.62f }
+        }
+        dialog.setOnDismissListener { if (connectionSheet === dialog) connectionSheet = null }
+        connectionSheet = dialog
+        dialog.show()
+        dialog.window?.setLayout(-1, -2)
+        dialog.window?.setGravity(Gravity.BOTTOM)
     }
 
     private fun showAboutDeveloper() {
@@ -261,7 +307,7 @@ class MainActivity : Activity() {
         if (tv.protocol == TvProtocol.ROKU_ECP) {
             remoteSession?.close()
             remoteSession = null
-            remotePanel.visibility = View.GONE
+            remotePanel.visibility = View.VISIBLE
             statusText.text = "Verifying Roku TV and local ECP access…"
             worker.execute {
                 try {
@@ -418,6 +464,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.homeButton).setOnClickListener { sendKey(3) }
         findViewById<Button>(R.id.volumeUpButton).setOnClickListener { sendKey(24) }
         findViewById<Button>(R.id.volumeDownButton).setOnClickListener { sendKey(25) }
+        findViewById<Button>(R.id.channelUpButton).setOnClickListener { sendKey(166) }
+        findViewById<Button>(R.id.channelDownButton).setOnClickListener { sendKey(167) }
+        findViewById<Button>(R.id.muteButton).setOnClickListener { sendKey(164) }
     }
 
     private fun sendKey(keyCode: Int) {
