@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Scaffold(
-                    containerColor = Color(0xFF111722),
+                    containerColor = Color(0xFF0F1318),
                     bottomBar = { RemoteBottomBar(onBack = { sendKey(4) }, onHome = { sendKey(3) }, onSettings = { showAboutDeveloper() }) }
                 ) { innerPadding ->
                     AndroidView(
@@ -595,7 +595,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit) {
-    Surface(color = Color(0xFF111722), shadowElevation = 12.dp) {
+    Surface(color = Color(0xFF0F1318), shadowElevation = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 42.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             BottomNavButton("←", onBack)
             BottomNavButton("⌂", onHome)
