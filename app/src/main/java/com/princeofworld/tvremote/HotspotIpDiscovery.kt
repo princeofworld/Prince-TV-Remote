@@ -20,7 +20,60 @@ internal class HotspotIpDiscovery(
     private data class Candidate(val host: String, val source: Inet4Address)
 
     private val stopped = AtomicBoolean(false)
-    private val executor = Executors.newFixedThreadPool(32)
+    private val executor = Executors.newFixedThreadPool(128)
+
+    /** Fast, protocol-targeted scan used only for restoring an already paired TV. */
+    fun startFor(protocol: TvProtocol) {
+        executor.execute {
+            val candidates = linkedSetOf<Candidate>()
+            try {
+                val interfaces = NetworkInterface.getNetworkInterfaces()
+                while (interfaces.hasMoreElements() && !stopped.get()) {
+                    val network = interfaces.nextElement()
+                    if (!network.isUp || network.isLoopback) continue
+                    for (entry in network.interfaceAddresses) {
+                        val address = entry.address as? Inet4Address ?: continue
+                        if (!address.isSiteLocalAddress || address.isLoopbackAddress) continue
+                        Ipv4SubnetScanner.candidates(address, entry.networkPrefixLength.toInt())
+                            .forEach { if (!stopped.get()) candidates.add(Candidate(it.host, it.source)) }
+                    }
+                }
+            } catch (error: Exception) {
+                Log.w("HotspotIpDiscovery", "Could not enumerate local interfaces", error)
+            }
+
+            val completion = java.util.concurrent.ExecutorCompletionService<Unit>(executor)
+            var submitted = 0
+            for (candidate in candidates) {
+                if (stopped.get()) break
+                completion.submit {
+                    if (stopped.get()) return@submit
+                    val ports = when (protocol) {
+                        TvProtocol.ANDROID_TV_REMOTE_V2 -> listOf(6467)
+                        TvProtocol.SAMSUNG_TIZEN -> listOf(8002, 8001)
+                        TvProtocol.LG_WEBOS -> listOf(3001, 3000)
+                        TvProtocol.ROKU_ECP -> listOf(8060)
+                    }
+                    val port = ports.firstOrNull { probe(candidate, it) } ?: return@submit
+                    if (stopped.get()) return@submit
+                    val tv = when (protocol) {
+                        TvProtocol.ANDROID_TV_REMOTE_V2 -> DiscoveredTv("Android / Google TV", candidate.host, port, protocol)
+                        TvProtocol.SAMSUNG_TIZEN -> DiscoveredTv("Samsung Smart TV", candidate.host, port, protocol)
+                        TvProtocol.LG_WEBOS -> DiscoveredTv("LG webOS TV", candidate.host, port, protocol)
+                        TvProtocol.ROKU_ECP -> {
+                            if (!RokuRemoteClient.isRoku(candidate.host)) return@submit
+                            DiscoveredTv("Roku TV", candidate.host, port, protocol)
+                        }
+                    }
+                    if (!stopped.get()) onFound(tv)
+                }
+                submitted++
+            }
+            repeat(submitted) {
+                if (!stopped.get()) runCatching { completion.take().get() }
+            }
+        }
+    }
 
     fun start() {
         executor.execute {
