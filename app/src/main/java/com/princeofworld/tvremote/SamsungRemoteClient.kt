@@ -32,13 +32,15 @@ internal class SamsungRemoteClient(context: Context, private val host: String, p
     private val preferences = context.applicationContext.getSharedPreferences("tv_remote", Context.MODE_PRIVATE)
 
     fun connect(): Session {
-        val token = preferences.getString("samsung_token_$host", null)
+        val token = preferences.getString("samsung_token_$credentialHost", null)
         connectOnPort(8002, true, token)?.let { return it }
         return connectOnPort(8001, false, token)
             ?: throw IllegalStateException("Samsung TV did not approve or accept the remote connection. Check the TV permission prompt and network settings.")
     }
 
-    fun pairedDeviceId(): String? = preferences.getString("samsung_token_${host}", null)
+    fun hasSavedCredential(): Boolean = !preferences.getString("samsung_token_$credentialHost", null).isNullOrBlank()
+
+    fun pairedDeviceId(): String? = preferences.getString("samsung_token_$host", null)
         ?.let { java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
 
     private fun connectOnPort(port: Int, tls: Boolean, token: String?): Session? {
@@ -102,7 +104,7 @@ internal class SamsungRemoteClient(context: Context, private val host: String, p
             client.dispatcher.executorService.shutdown()
             return null
         }
-        receivedToken.get()?.let { preferences.edit().putString("samsung_token_$host", it).apply() }
+        receivedToken.get()?.let { preferences.edit().putString("samsung_token_$host", it).putString("samsung_token_$credentialHost", it).apply() }
         return Session(socket, client)
     }
 
