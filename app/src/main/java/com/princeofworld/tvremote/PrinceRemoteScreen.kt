@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -36,12 +38,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
 
 private val Slate = Color(0xFF111722)
 private val Panel = Color(0xFF202D40)
@@ -70,10 +74,11 @@ fun PrinceRemoteScreen(
     modifier: Modifier = Modifier
 ) {
     var showConnectionSheet by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     MaterialTheme {
         Column(
-            modifier = modifier.fillMaxSize().background(Slate).padding(horizontal = 22.dp, vertical = 12.dp),
+            modifier = modifier.fillMaxSize().background(Slate).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -92,7 +97,7 @@ fun PrinceRemoteScreen(
 
             Box(Modifier.fillMaxWidth().aspectRatio(1f).border(2.dp, Blue.copy(alpha = .55f), CircleShape)
                 .background(Panel.copy(alpha = .85f), CircleShape).padding(12.dp)) {
-                NeonButton("⌃", Blue, { guarded(connected) { onRemoteKey(19) } },
+                NeonButton("⌃", Blue, { guarded(connected, context) { onRemoteKey(19) } },
                     Modifier.align(Alignment.TopCenter).size(66.dp))
                 NeonButton("‹", Mint, { guarded(connected) { onRemoteKey(21) } },
                     Modifier.align(Alignment.CenterStart).size(66.dp))
@@ -144,7 +149,7 @@ fun PrinceRemoteScreen(
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 NeonButton("←", Muted, onBack, Modifier.size(54.dp))
                 NeonButton("⌂", Muted, onHome, Modifier.size(54.dp))
@@ -166,7 +171,7 @@ fun PrinceRemoteScreen(
                     modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                 LazyColumn(Modifier.height(210.dp)) {
                     items(discoveredTvs, key = { "${it.host}:${it.port}" }) { tv ->
-                        Surface(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelectTv(tv) },
+                        Surface(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { showConnectionSheet = false; onSelectTv(tv) },
                             color = Panel, shape = RoundedCornerShape(12.dp)) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(tv.name, color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -180,8 +185,8 @@ fun PrinceRemoteScreen(
     }
 }
 
-private fun guarded(connected: Boolean, action: () -> Unit) {
-    if (connected) action()
+private fun guarded(connected: Boolean, context: android.content.Context, action: () -> Unit) {
+    if (connected) action() else Toast.makeText(context, "Connect TV first.", Toast.LENGTH_SHORT).show()
 }
 
 @Composable
