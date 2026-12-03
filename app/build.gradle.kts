@@ -1,6 +1,6 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.android")\n    id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
     namespace = "com.princeofworld.tvremote"
@@ -16,7 +16,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions { jvmTarget = "17" }\n    buildFeatures { compose = true }
     packaging {
         resources {
             excludes += setOf(
@@ -29,7 +29,7 @@ android {
         }
     }
 }
-dependencies {
+dependencies {\n    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")\n    implementation(composeBom)\n    implementation("androidx.activity:activity-compose:1.10.0")\n    implementation("androidx.compose.ui:ui")\n    implementation("androidx.compose.ui:ui-graphics")\n    implementation("androidx.compose.ui:ui-tooling-preview")\n    implementation("androidx.compose.material3:material3")\n    implementation("androidx.compose.material:material-icons-extended")
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
