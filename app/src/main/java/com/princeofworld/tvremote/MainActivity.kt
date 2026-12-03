@@ -52,6 +52,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text as ComposeText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val connectionUiStatus = mutableStateOf("Not Connected")
     private lateinit var client: AtvRemoteClient
     private lateinit var discovery: TvDiscovery
     private var hotspotIpDiscovery: HotspotIpDiscovery? = null
@@ -98,55 +100,69 @@ class MainActivity : ComponentActivity() {
         discovery = TvDiscovery(this, ::onTvFound)
         setContent {
             MaterialTheme {
-                Box(Modifier.fillMaxSize().background(Color(0xFF0F1318))) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 92.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        RemoteHeader(onConnect = { showConnectionOptions() }, status = "●  NOT CONNECTED")
-                        ComposeText("REMOTE CONTROL", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 12.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            RemoteSidePill(title = "VOLUME", up = "+", down = "−", onUp = { sendKey(24) }, onDown = { sendKey(25) }, onMute = { sendKey(164) })
-                            ComposeDpad(onUp = { sendKey(19) }, onDown = { sendKey(20) }, onLeft = { sendKey(21) }, onRight = { sendKey(22) }, onOk = { sendKey(23) })
-                            RemoteSidePill(title = "CHANNEL", up = "+", down = "−", onUp = { sendKey(166) }, onDown = { sendKey(167) }, onMute = null)
-                        }
-                        ComposeText("QUICK LAUNCH", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start).padding(top = 22.dp, bottom = 10.dp))
-                        QuickLaunchRow(
-                            apps = listOf(TVApp.YOUTUBE, TVApp.PLAY_STORE, TVApp.CHROME),
-                            onLaunch = { launchTvApp(it) }
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = Color(0xFF0F1318),
+                    bottomBar = {
+                        RemoteBottomBar(
+                            onBack = { sendKey(4) },
+                            onHome = { sendKey(3) },
+                            onSettings = { showAboutDeveloper() },
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        QuickLaunchRow(
-                            apps = listOf(TVApp.NETFLIX, TVApp.INSTAGRAM),
-                            onLaunch = { launchTvApp(it) }
-                        )
-                        ComposeText("Prince  •  7842374273", color = Color(0xFF70869B), modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
                     }
-                    RemoteBottomBar(
-                        onBack = { sendKey(4) },
-                        onHome = { sendKey(3) },
-                        onSettings = { showAboutDeveloper() },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
-                    // Keep the legacy view hierarchy initialized for discovery/pairing dialogs and status callbacks.
-                    AndroidView(
-                        modifier = Modifier.size(1.dp).alpha(0f),
-                        factory = { context ->
-                            val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null, false)
-                            statusText = root.findViewById(R.id.statusText)
-                            deviceList = root.findViewById(R.id.deviceList)
-                            remotePanel = root.findViewById(R.id.remotePanel)
-                            remotePanel.visibility = View.VISIBLE
-                            root.findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
-                            root.findViewById<Button>(R.id.youtubeButton).setOnClickListener { launchTvApp(TVApp.YOUTUBE) }
-                            root.findViewById<Button>(R.id.playStoreButton).setOnClickListener { launchTvApp(TVApp.PLAY_STORE) }
-                            root.findViewById<Button>(R.id.chromeButton).setOnClickListener { launchTvApp(TVApp.CHROME) }
-                            root.findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp(TVApp.NETFLIX) }
-                            root.findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp(TVApp.INSTAGRAM) }
-                            bindRemoteButtons(root)
-                            statusText.text = "●  NOT CONNECTED"
-                            root
+                ) { contentPadding ->
+                    Box(Modifier.fillMaxSize().background(Color(0xFF0F1318)).padding(contentPadding)) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                .padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            RemoteHeader(onConnect = { showConnectionOptions() }, status = connectionUiStatus.value)
+                            ComposeText("REMOTE CONTROL", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 18.dp, bottom = 12.dp))
+                            NeonDivider()
+                            ComposeDpad(
+                                onUp = { sendKey(19) }, onDown = { sendKey(20) },
+                                onLeft = { sendKey(21) }, onRight = { sendKey(22) },
+                                onOk = { sendKey(23) }
+                            )
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 18.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RemoteSidePill("VOLUME", "VOL +", "VOL −", { sendKey(24) }, { sendKey(25) })
+                                MuteControl(onMute = { sendKey(164) })
+                                RemoteSidePill("CHANNEL", "CH +", "CH −", { sendKey(166) }, { sendKey(167) })
+                            }
+                            ComposeText("QUICK LAUNCH", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.Start).padding(top = 22.dp, bottom = 10.dp))
+                            NeonDivider()
+                            QuickLaunchRow(listOf(TVApp.YOUTUBE, TVApp.PLAY_STORE, TVApp.CHROME)) { launchTvApp(it) }
+                            QuickLaunchRow(listOf(TVApp.NETFLIX, TVApp.INSTAGRAM)) { launchTvApp(it) }
                         }
-                    )
+                        // Hidden legacy bridge for discovery and pairing; all visible controls are Compose.
+                        AndroidView(
+                            modifier = Modifier.size(1.dp).alpha(0f),
+                            factory = { context ->
+                                val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null, false)
+                                statusText = root.findViewById(R.id.statusText)
+                                deviceList = root.findViewById(R.id.deviceList)
+                                remotePanel = root.findViewById(R.id.remotePanel)
+                                remotePanel.visibility = View.VISIBLE
+                                root.findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
+                                root.findViewById<Button>(R.id.youtubeButton).setOnClickListener { launchTvApp(TVApp.YOUTUBE) }
+                                root.findViewById<Button>(R.id.playStoreButton).setOnClickListener { launchTvApp(TVApp.PLAY_STORE) }
+                                root.findViewById<Button>(R.id.chromeButton).setOnClickListener { launchTvApp(TVApp.CHROME) }
+                                root.findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp(TVApp.NETFLIX) }
+                                root.findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp(TVApp.INSTAGRAM) }
+                                bindRemoteButtons(root)
+                                statusText.text = "●  NOT CONNECTED"
+                                root
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -294,6 +310,7 @@ class MainActivity : ComponentActivity() {
         lgSession?.close()
         lgSession = null
         selectedTv = null
+        connectionUiStatus.value = "Connecting"
         remotePanel.visibility = View.VISIBLE
 
         knownHosts.clear()
@@ -365,6 +382,7 @@ class MainActivity : ComponentActivity() {
     private fun beginPairing(tv: DiscoveredTv) {
         val attempt = connectionGeneration.incrementAndGet()
         selectedTv = tv
+        connectionUiStatus.value = "Connecting"
         remoteSession?.close()
         remoteSession = null
         samsungSession?.close()
@@ -386,6 +404,7 @@ class MainActivity : ComponentActivity() {
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
                         remotePanel.visibility = View.VISIBLE
+                        connectionUiStatus.value = "Connected: ${tv.name}"
                         statusText.text = "Roku TV verified on the local network. Remote controls are ready."
                         Toast.makeText(this, "Roku TV verified", Toast.LENGTH_SHORT).show()
                     }
@@ -393,6 +412,7 @@ class MainActivity : ComponentActivity() {
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
                         remotePanel.visibility = View.VISIBLE
+                        connectionUiStatus.value = "Not Connected"
                         statusText.text = "Roku connection failed: " + (error.message ?: "Check Roku network access.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
@@ -414,11 +434,13 @@ class MainActivity : ComponentActivity() {
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
                         remotePanel.visibility = View.VISIBLE
+                        connectionUiStatus.value = "Connected: ${tv.name}"
                         statusText.text = "Samsung TV connected. Remote controls are ready."
                         Toast.makeText(this, "Samsung TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
+                        connectionUiStatus.value = "Not Connected"
                         statusText.text = "Samsung connection failed: " + (error.message ?: "Check the TV approval prompt and try again.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
@@ -436,11 +458,13 @@ class MainActivity : ComponentActivity() {
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
                         remotePanel.visibility = View.VISIBLE
+                        connectionUiStatus.value = "Connected: ${tv.name}"
                         statusText.text = "LG webOS connected. Remote controls are ready."
                         Toast.makeText(this, "LG TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
+                        connectionUiStatus.value = "Not Connected"
                         statusText.text = "LG webOS connection failed: " + (error.message ?: "Check the TV approval prompt and retry.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
@@ -466,7 +490,8 @@ class MainActivity : ComponentActivity() {
                         .setView(pinInput)
                         .setNegativeButton("Cancel") { _, _ ->
                             pairing.close()
-                            statusText.text = "Pairing cancelled."
+                            connectionUiStatus.value = "Not Connected"
+                        statusText.text = "Pairing cancelled."
                         }
                         .setPositiveButton("Pair", null)
                         .create().also { dialog ->
@@ -488,14 +513,16 @@ class MainActivity : ComponentActivity() {
                                                 if (connectionGeneration.get() != attempt) { session.close(); return@post }
                                                 dialog.dismiss()
                                                 remotePanel.visibility = View.VISIBLE
-                                                statusText.text = "Connected to ${tv.name}. Remote is ready."
+                                                connectionUiStatus.value = "Connected: ${tv.name}"
+                        statusText.text = "Connected to ${tv.name}. Remote is ready."
                                                 Toast.makeText(this, "TV paired successfully", Toast.LENGTH_SHORT).show()
                                             }
                                         } catch (error: Exception) {
                                             pairing.close()
                                             mainHandler.post {
                                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                                                statusText.text = "Pairing failed: ${error.message ?: "Unknown error"}"
+                                                connectionUiStatus.value = "Not Connected"
+                        statusText.text = "Pairing failed: ${error.message ?: "Unknown error"}"
                                                 Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                                             }
                                         }
@@ -514,7 +541,8 @@ class MainActivity : ComponentActivity() {
                     else -> error.message ?: "Connection failed"
                 }
                 mainHandler.post {
-                    statusText.text = "Could not start pairing: $detail"
+                    connectionUiStatus.value = "Not Connected"
+                        statusText.text = "Could not start pairing: $detail"
                     Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                 }
             }
@@ -577,6 +605,7 @@ class MainActivity : ComponentActivity() {
                     samsung.sendKey(keyCode)
                 } catch (error: Exception) {
                     mainHandler.post {
+                        connectionUiStatus.value = "Not Connected"
                         statusText.text = "Samsung remote command failed: " + (error.message ?: "Reconnect to the TV.")
                         samsungSession?.close()
                         samsungSession = null
@@ -592,7 +621,8 @@ class MainActivity : ComponentActivity() {
             worker.execute {
                 try { lg.sendKey(keyCode) }
                 catch (error: Exception) { mainHandler.post {
-                    statusText.text = "LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV.")
+                    connectionUiStatus.value = "Not Connected"
+                        statusText.text = "LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV.")
                     lgSession?.close(); lgSession = null; remotePanel.visibility = View.VISIBLE
                 } }
             }
@@ -608,7 +638,8 @@ class MainActivity : ComponentActivity() {
                 session.sendKey(keyCode)
             } catch (error: Exception) {
                 mainHandler.post {
-                    statusText.text = "Remote disconnected: ${error.message ?: "Reconnect and pair again."}"
+                    connectionUiStatus.value = "Not Connected"
+                        statusText.text = "Remote disconnected: ${error.message ?: "Reconnect and pair again."}"
                     remotePanel.visibility = View.VISIBLE
                     remoteSession?.close()
                     remoteSession = null
@@ -638,7 +669,12 @@ private fun RemoteHeader(onConnect: () -> Unit, status: String) {
     ) {
         Column {
             ComposeText("♛  Prince TV Remote", color = Color.White, fontWeight = FontWeight.Bold)
-            ComposeText(status, color = Color(0xFFFFB86B), modifier = Modifier.padding(top = 4.dp))
+            val statusColor = when {
+                status.startsWith("Connected:") -> Color(0xFF5CE4C7)
+                status == "Connecting" -> Color(0xFFFFB86B)
+                else -> Color(0xFF9AA9BA)
+            }
+            ComposeText("●  $status", color = statusColor, modifier = Modifier.padding(top = 4.dp))
         }
         NeonAction("CONNECT", onConnect, Color(0xFF1D5960))
     }
@@ -668,22 +704,42 @@ private fun DpadKey(label: String, modifier: Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RemoteSidePill(title: String, up: String, down: String, onUp: () -> Unit, onDown: () -> Unit, onMute: (() -> Unit)?) {
+private fun RemoteSidePill(title: String, up: String, down: String, onUp: () -> Unit, onDown: () -> Unit) {
     Column(
-        Modifier.width(58.dp).background(Color(0xFF172331), RoundedCornerShape(28.dp)).border(1.dp, Color(0xFF2B8793), RoundedCornerShape(28.dp)).padding(vertical = 9.dp),
+        Modifier.width(86.dp).background(Color(0xFF172331), RoundedCornerShape(28.dp))
+            .border(1.dp, Color(0xFF2B8793), RoundedCornerShape(28.dp))
+            .padding(horizontal = 7.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         ComposeText(title, color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold)
         PillKey(up, onUp)
         PillKey(down, onDown)
-        if (onMute != null) PillKey("M", onMute)
     }
 }
 
 @Composable
+private fun MuteControl(onMute: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(
+            Modifier.size(62.dp).background(Color(0xFF172331), CircleShape)
+                .border(1.dp, Color(0xFF42D5E6), CircleShape).clickable(onClick = onMute),
+            contentAlignment = Alignment.Center
+        ) {
+            ComposeText("M", color = Color(0xFFEAFBFF), fontWeight = FontWeight.ExtraBold)
+        }
+        ComposeText("MUTE", color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun NeonDivider() {
+    Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).height(1.dp).background(Color(0xFF24616B)))
+}
+
+@Composable
 private fun PillKey(label: String, onClick: () -> Unit) {
-    Box(Modifier.size(width = 42.dp, height = 48.dp).background(Color(0xFF263B4B), RoundedCornerShape(18.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(width = 68.dp, height = 48.dp).background(Color(0xFF263B4B), RoundedCornerShape(18.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         ComposeText(label, color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
@@ -709,7 +765,7 @@ private fun NeonAction(label: String, onClick: () -> Unit, fill: Color = Color(0
 
 @Composable
 private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = Color(0xFF0F1318), shadowElevation = 12.dp) {
+    Surface(modifier = modifier, color = Color(0xFF0F1318), shadowElevation = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 42.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             BottomNavButton("←", "Back", onBack)
             BottomNavButton("⌂", "Home", onHome)
