@@ -2,6 +2,11 @@ package com.princeofworld.tvremote
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.graphics.Color as AndroidColor
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
@@ -9,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -31,7 +37,6 @@ data class DiscoveredTv(
 
 class MainActivity : Activity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
-    // Invalidates late connection results when the user rescans or selects another TV.
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var client: AtvRemoteClient
@@ -65,14 +70,98 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.scanButton).setOnClickListener { startScan() }
         findViewById<Button>(R.id.manualIpButton).setOnClickListener { showManualIpEntry() }
+        findViewById<TextView>(R.id.settingsButton).setOnClickListener { showAboutDeveloper() }
         bindRemoteButtons()
         startScan()
     }
 
+    private fun showAboutDeveloper() {
+        fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(8))
+            setBackgroundColor(AndroidColor.TRANSPARENT)
+        }
+
+        val heading = TextView(this).apply {
+            text = "♛  About Developer"
+            textSize = 22f
+            setTextColor(AndroidColor.rgb(241, 244, 255))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(18))
+        }
+        content.addView(heading)
+
+        fun addInfoCard(label: String, value: String, action: (() -> Unit)? = null) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                background = GradientDrawable().apply {
+                    setColor(AndroidColor.rgb(32, 43, 62))
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), AndroidColor.rgb(57, 73, 96))
+                }
+                if (action != null) {
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { action() }
+                }
+            }
+            val labelView = TextView(this).apply {
+                text = label.uppercase()
+                textSize = 11f
+                setTextColor(AndroidColor.rgb(166, 181, 202))
+            }
+            val valueView = TextView(this).apply {
+                text = value
+                textSize = 17f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(AndroidColor.WHITE)
+                setPadding(0, dp(4), 0, 0)
+            }
+            card.addView(labelView)
+            card.addView(valueView)
+            content.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) })
+        }
+
+        addInfoCard("Developer", "Prince")
+        addInfoCard("Mobile  ·  Tap to call", "7842374273") {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:7842374273")))
+        }
+        addInfoCard("Instagram  ·  Tap to open profile", "@princeurfsmart") {
+            val profile = Uri.parse("https://www.instagram.com/princeurfsmart/")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, profile))
+            } catch (_: Exception) {
+                Toast.makeText(this, "No app available to open Instagram", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(content)
+            .setNegativeButton("Close", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+                setColor(AndroidColor.rgb(21, 28, 41))
+                cornerRadius = dp(22).toFloat()
+            })
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(AndroidColor.rgb(86, 214, 192))
+        }
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+            setColor(AndroidColor.rgb(21, 28, 41))
+            cornerRadius = dp(22).toFloat()
+        })
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(AndroidColor.rgb(86, 214, 192))
+    }
+
     private fun startScan() {
         connectionGeneration.incrementAndGet()
-        // A fresh scan must not leave the previous TV session active or send
-        // subsequent button presses to a device that is no longer selected.
         remoteSession?.close()
         remoteSession = null
         samsungSession?.close()
@@ -89,7 +178,6 @@ class MainActivity : Activity() {
         hotspotIpDiscovery = null
         statusText.text = "Searching for supported Android / Google TV, Samsung, LG webOS and Roku TVs on this local network…"
         discovery.start()
-        // Many phone hotspots filter multicast packets; fall back to a bounded local /24 TCP probe.
         mainHandler.postDelayed(hotspotFallback, 2500)
     }
 
@@ -106,7 +194,6 @@ class MainActivity : Activity() {
             statusText.text = "Found ${knownHosts.size} network candidate(s). Compatibility is confirmed only after protocol pairing succeeds."
         }
     }
-
 
     private fun showManualIpEntry() {
         val field = EditText(this).apply {
@@ -400,12 +487,8 @@ private class TvDiscovery(context: Context, private val onFound: (DiscoveredTv) 
             }
             override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
             override fun onDiscoveryStopped(serviceType: String) = Unit
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                stop()
-            }
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                stop()
-            }
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { stop() }
+            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) { stop() }
         }
         listener = activeListener
         manager.discoverServices("_androidtvremote2._tcp.", NsdManager.PROTOCOL_DNS_SD, activeListener)
@@ -415,9 +498,7 @@ private class TvDiscovery(context: Context, private val onFound: (DiscoveredTv) 
     fun stop() {
         listener?.let { runCatching { manager.stopServiceDiscovery(it) } }
         listener = null
-        multicastLock?.let { lock ->
-            if (lock.isHeld) lock.release()
-        }
+        multicastLock?.let { lock -> if (lock.isHeld) lock.release() }
         multicastLock = null
     }
 }
