@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
 enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN, LG_WEBOS }
@@ -112,32 +113,41 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 ) { contentPadding ->
-                    Box(Modifier.fillMaxSize().background(Color(0xFF0F1318)).padding(contentPadding)) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .background(Brush.verticalGradient(listOf(Color(0xFF101923), Color(0xFF0F1318), Color(0xFF101B25))))
+                            .padding(contentPadding)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().height(250.dp)
+                                .background(Brush.radialGradient(listOf(Color(0x2639D8E8), Color(0x0839D8E8), Color.Transparent)))
+                                .align(Alignment.TopCenter)
+                        )
                         Column(
                             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                                .padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 18.dp),
+                                .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             RemoteHeader(onConnect = { showConnectionOptions() }, status = connectionUiStatus.value)
                             ComposeText("REMOTE CONTROL", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 18.dp, bottom = 12.dp))
+                                modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
                             NeonDivider()
-                            ComposeDpad(
-                                onUp = { sendKey(19) }, onDown = { sendKey(20) },
-                                onLeft = { sendKey(21) }, onRight = { sendKey(22) },
-                                onOk = { sendKey(23) }
-                            )
                             Row(
-                                Modifier.fillMaxWidth().padding(top = 18.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                Modifier.fillMaxWidth().padding(top = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RemoteSidePill("VOLUME", "VOL +", "VOL −", { sendKey(24) }, { sendKey(25) })
-                                MuteControl(onMute = { sendKey(164) })
+                                ComposeDpad(
+                                    onUp = { sendKey(19) }, onDown = { sendKey(20) },
+                                    onLeft = { sendKey(21) }, onRight = { sendKey(22) },
+                                    onOk = { sendKey(23) }
+                                )
                                 RemoteSidePill("CHANNEL", "CH +", "CH −", { sendKey(166) }, { sendKey(167) })
                             }
+                            MuteControl(onMute = { sendKey(164) }, modifier = Modifier.padding(top = 8.dp))
                             ComposeText("QUICK LAUNCH", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.Start).padding(top = 22.dp, bottom = 10.dp))
+                                modifier = Modifier.align(Alignment.Start).padding(top = 18.dp, bottom = 8.dp))
                             NeonDivider()
                             QuickLaunchRow(listOf(TVApp.YOUTUBE, TVApp.PLAY_STORE, TVApp.CHROME)) { launchTvApp(it) }
                             QuickLaunchRow(listOf(TVApp.NETFLIX, TVApp.INSTAGRAM)) { launchTvApp(it) }
@@ -683,7 +693,10 @@ private fun RemoteHeader(onConnect: () -> Unit, status: String) {
 @Composable
 private fun ComposeDpad(onUp: () -> Unit, onDown: () -> Unit, onLeft: () -> Unit, onRight: () -> Unit, onOk: () -> Unit) {
     Box(
-        Modifier.size(220.dp).background(Color(0xFF172331), CircleShape).border(2.dp, Color(0xFF39D8E8), CircleShape).padding(12.dp),
+        Modifier.size(220.dp)
+            .background(Brush.radialGradient(listOf(Color(0xFF254B5A), Color(0xFF172331), Color(0xFF101923))), CircleShape)
+            .border(2.dp, Color(0xFF39D8E8), CircleShape)
+            .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(76.dp).background(Color(0xFF0F1318), CircleShape).border(1.dp, Color(0xFF3B7180), CircleShape).clickable(onClick = onOk), contentAlignment = Alignment.Center) {
@@ -706,50 +719,76 @@ private fun DpadKey(label: String, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun RemoteSidePill(title: String, up: String, down: String, onUp: () -> Unit, onDown: () -> Unit) {
     Column(
-        Modifier.width(86.dp).background(Color(0xFF172331), RoundedCornerShape(28.dp))
-            .border(1.dp, Color(0xFF2B8793), RoundedCornerShape(28.dp))
-            .padding(horizontal = 7.dp, vertical = 10.dp),
+        Modifier.width(56.dp).background(Color(0xFF14232F), RoundedCornerShape(26.dp))
+            .border(1.dp, Color(0xFF35C9D8), RoundedCornerShape(26.dp))
+            .padding(horizontal = 3.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ComposeText(title, color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold)
+        ComposeText(title, color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold, fontSize = 9.sp)
         PillKey(up, onUp)
         PillKey(down, onDown)
     }
 }
 
 @Composable
-private fun MuteControl(onMute: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+private fun MuteControl(onMute: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Box(
-            Modifier.size(62.dp).background(Color(0xFF172331), CircleShape)
-                .border(1.dp, Color(0xFF42D5E6), CircleShape).clickable(onClick = onMute),
+            Modifier.size(48.dp).background(
+                Brush.radialGradient(listOf(Color(0xFF244B5A), Color(0xFF14232F))),
+                CircleShape
+            ).border(1.dp, Color(0xFF42D5E6), CircleShape).clickable(onClick = onMute),
             contentAlignment = Alignment.Center
         ) {
             ComposeText("M", color = Color(0xFFEAFBFF), fontWeight = FontWeight.ExtraBold)
         }
-        ComposeText("MUTE", color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold)
+        ComposeText("MUTE", color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold, fontSize = 9.sp)
     }
 }
 
 @Composable
 private fun NeonDivider() {
-    Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).height(1.dp).background(Color(0xFF24616B)))
+    Box(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).height(1.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF1C7885), Color(0xFF4BE4F0), Color(0xFF1C7885), Color.Transparent)))
+    )
 }
 
 @Composable
 private fun PillKey(label: String, onClick: () -> Unit) {
-    Box(Modifier.size(width = 68.dp, height = 48.dp).background(Color(0xFF263B4B), RoundedCornerShape(18.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        ComposeText(label, color = Color.White, fontWeight = FontWeight.Bold)
+    Box(
+        Modifier.size(width = 48.dp, height = 42.dp)
+            .background(Color(0xFF203747), RoundedCornerShape(15.dp))
+            .border(1.dp, Color(0xFF285D6B), RoundedCornerShape(15.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        ComposeText(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
     }
 }
 
 @Composable
 private fun QuickLaunchRow(apps: List<TVApp>, onLaunch: (TVApp) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         apps.forEach { app ->
-            Box(Modifier.weight(1f).height(62.dp).background(Color(0xFF182838), RoundedCornerShape(15.dp)).border(1.dp, Color(0xFF285666), RoundedCornerShape(15.dp)).clickable { onLaunch(app) }, contentAlignment = Alignment.Center) {
-                ComposeText(app.label, color = Color.White, fontWeight = FontWeight.SemiBold)
+            val glyph = when (app) {
+                TVApp.YOUTUBE -> "▶"
+                TVApp.PLAY_STORE -> "▷"
+                TVApp.CHROME -> "◉"
+                TVApp.NETFLIX -> "N"
+                TVApp.INSTAGRAM -> "◎"
+            }
+            Column(
+                Modifier.weight(1f).height(66.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF1B3040), Color(0xFF14212D))), RoundedCornerShape(14.dp))
+                    .border(1.dp, Color(0xFF2B7785), RoundedCornerShape(14.dp))
+                    .clickable { onLaunch(app) }.padding(vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                ComposeText(glyph, color = Color(0xFF61DDE9), fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+                ComposeText(app.label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 10.sp)
             }
         }
         if (apps.size == 2) Spacer(Modifier.weight(1f))
