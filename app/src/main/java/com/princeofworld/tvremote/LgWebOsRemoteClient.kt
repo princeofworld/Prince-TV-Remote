@@ -109,14 +109,18 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
                 3 -> sendPointer("HOME")
                 24 -> sendSsap(volumeUri(24))
                 25 -> sendSsap(volumeUri(25))
+                26 -> sendSsap("ssap://system/turnOff")
+                164 -> sendSsap("ssap://audio/setMute", JSONObject().put("mute", true))
+                166 -> sendSsap("ssap://tv/channelUp")
+                167 -> sendSsap("ssap://tv/channelDown")
                 else -> throw IllegalArgumentException("Unsupported LG webOS key code: $keyCode")
             }
         }
 
         private fun sendPointer(name: String) { check(pointer.send(pointerCommand(name))) { "LG webOS pointer connection is closed." } }
 
-        private fun sendSsap(uri: String) {
-            val message = JSONObject().put("type", "request").put("id", "prince_command_${requestId.incrementAndGet()}").put("uri", uri).put("payload", JSONObject())
+        private fun sendSsap(uri: String, payload: JSONObject = JSONObject()) {
+            val message = JSONObject().put("type", "request").put("id", "prince_command_${requestId.incrementAndGet()}").put("uri", uri).put("payload", payload)
             check(control.send(message.toString())) { "LG webOS connection is closed." }
         }
 
