@@ -153,7 +153,12 @@ class AtvRemoteClient(context: Context) {
                             sendRemote(2, activeReply)
                             ready.countDown()
                         }
-                                        val ping = fields.firstOrNull { it.number == 8 }
+                        // Some Remote Service builds emit REMOTE_START after SET_ACTIVE.
+                        // Accept it as a readiness signal too; it does not enable extra features.
+                        if (fields.any { it.number == 40 }) {
+                            ready.countDown()
+                        }
+                        val ping = fields.firstOrNull { it.number == 8 }
                         if (ping != null) {
                             val pingValue = parseFields(ping.bytes ?: ByteArray(0))
                                 .firstOrNull { it.number == 1 }?.numberValue ?: 0L
