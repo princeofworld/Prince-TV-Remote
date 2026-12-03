@@ -14,8 +14,6 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -39,7 +37,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,7 +57,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 
 enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN, LG_WEBOS }
 
@@ -75,7 +71,7 @@ class MainActivity : ComponentActivity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val connectionUiStatus = mutableStateOf("Not Connected")
+    private val connectionUiStatus = mutableStateOf("Disconnected")
     private lateinit var client: AtvRemoteClient
     private lateinit var discovery: TvDiscovery
     private var hotspotIpDiscovery: HotspotIpDiscovery? = null
@@ -89,7 +85,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var statusText: TextView
     private lateinit var deviceList: LinearLayout
     private var connectionSheet: Dialog? = null
-    private lateinit var remotePanel: View
     @Volatile private var remoteSession: AtvRemoteClient.RemoteSession? = null
     @Volatile private var samsungSession: SamsungRemoteClient.Session? = null
     @Volatile private var lgSession: LgWebOsRemoteClient.Session? = null
@@ -153,26 +148,8 @@ class MainActivity : ComponentActivity() {
                             QuickLaunchRow(listOf(TVApp.YOUTUBE, TVApp.PLAY_STORE, TVApp.CHROME)) { launchTvApp(it) }
                             QuickLaunchRow(listOf(TVApp.NETFLIX, TVApp.INSTAGRAM)) { launchTvApp(it) }
                         }
-                        // Hidden legacy bridge for discovery and pairing; all visible controls are Compose.
-                        AndroidView(
-                            modifier = Modifier.size(1.dp).alpha(0f),
-                            factory = { context ->
-                                val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null, false)
-                                statusText = root.findViewById(R.id.statusText)
-                                deviceList = root.findViewById(R.id.deviceList)
-                                remotePanel = root.findViewById(R.id.remotePanel)
-                                remotePanel.visibility = View.VISIBLE
-                                root.findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
-                                root.findViewById<Button>(R.id.youtubeButton).setOnClickListener { launchTvApp(TVApp.YOUTUBE) }
-                                root.findViewById<Button>(R.id.playStoreButton).setOnClickListener { launchTvApp(TVApp.PLAY_STORE) }
-                                root.findViewById<Button>(R.id.chromeButton).setOnClickListener { launchTvApp(TVApp.CHROME) }
-                                root.findViewById<Button>(R.id.netflixButton).setOnClickListener { launchTvApp(TVApp.NETFLIX) }
-                                root.findViewById<Button>(R.id.instagramButton).setOnClickListener { launchTvApp(TVApp.INSTAGRAM) }
-                                bindRemoteButtons(root)
-                                statusText.text = connectionUiStatus.value
-                                root
-                            }
-                        )
+
+
                     }
                 }
             }
@@ -220,6 +197,13 @@ class MainActivity : ComponentActivity() {
         })
         deviceList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(deviceList, LinearLayout.LayoutParams(-1, dp(180)))
+        statusText = TextView(this).apply {
+            text = connectionUiStatus.value
+            textSize = 12f
+            setTextColor(AndroidColor.rgb(145, 170, 190))
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        root.addView(statusText, LinearLayout.LayoutParams(-1, -2))
         val dialog = Dialog(this)
         dialog.setContentView(root)
         dialog.window?.apply {
@@ -322,7 +306,6 @@ class MainActivity : ComponentActivity() {
         lgSession = null
         selectedTv = null
         connectionUiStatus.value = "Connecting"
-        remotePanel.visibility = View.VISIBLE
 
         knownHosts.clear()
         deviceList.removeAllViews()
@@ -403,7 +386,6 @@ class MainActivity : ComponentActivity() {
         if (tv.protocol == TvProtocol.ROKU_ECP) {
             remoteSession?.close()
             remoteSession = null
-            remotePanel.visibility = View.VISIBLE
             statusText.text = "Verifying Roku TV and local ECP access…"
             worker.execute {
                 try {
@@ -414,7 +396,6 @@ class MainActivity : ComponentActivity() {
                     if (connectionGeneration.get() != attempt) return@execute
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
-                        remotePanel.visibility = View.VISIBLE
                         connectionUiStatus.value = "Connected: ${tv.name}"
                         statusText.text = "Roku TV verified on the local network. Remote controls are ready."
                         Toast.makeText(this, "Roku TV verified", Toast.LENGTH_SHORT).show()
@@ -422,8 +403,7 @@ class MainActivity : ComponentActivity() {
                 } catch (error: Exception) {
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) return@post
-                        remotePanel.visibility = View.VISIBLE
-                        connectionUiStatus.value = "Not Connected"
+                        connectionUiStatus.value = "Disconnected"
                         statusText.text = "Roku connection failed: " + (error.message ?: "Check Roku network access.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
@@ -444,14 +424,13 @@ class MainActivity : ComponentActivity() {
                     samsungSession = session
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
-                        remotePanel.visibility = View.VISIBLE
                         connectionUiStatus.value = "Connected: ${tv.name}"
                         statusText.text = "Samsung TV connected. Remote controls are ready."
                         Toast.makeText(this, "Samsung TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
-                        connectionUiStatus.value = "Not Connected"
+                        connectionUiStatus.value = "Disconnected"
                         statusText.text = "Samsung connection failed: " + (error.message ?: "Check the TV approval prompt and try again.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
@@ -468,14 +447,13 @@ class MainActivity : ComponentActivity() {
                     lgSession = session
                     mainHandler.post {
                         if (connectionGeneration.get() != attempt) { session.close(); return@post }
-                        remotePanel.visibility = View.VISIBLE
                         connectionUiStatus.value = "Connected: ${tv.name}"
                         statusText.text = "LG webOS connected. Remote controls are ready."
                         Toast.makeText(this, "LG TV connected", Toast.LENGTH_SHORT).show()
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
-                        connectionUiStatus.value = "Not Connected"
+                        connectionUiStatus.value = "Disconnected"
                         statusText.text = "LG webOS connection failed: " + (error.message ?: "Check the TV approval prompt and retry.")
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
@@ -501,7 +479,7 @@ class MainActivity : ComponentActivity() {
                         .setView(pinInput)
                         .setNegativeButton("Cancel") { _, _ ->
                             pairing.close()
-                            connectionUiStatus.value = "Not Connected"
+                            connectionUiStatus.value = "Disconnected"
                         statusText.text = "Pairing cancelled."
                         }
                         .setPositiveButton("Pair", null)
@@ -523,7 +501,6 @@ class MainActivity : ComponentActivity() {
                                             mainHandler.post {
                                                 if (connectionGeneration.get() != attempt) { session.close(); return@post }
                                                 dialog.dismiss()
-                                                remotePanel.visibility = View.VISIBLE
                                                 connectionUiStatus.value = "Connected: ${tv.name}"
                         statusText.text = "Connected to ${tv.name}. Remote is ready."
                                                 Toast.makeText(this, "TV paired successfully", Toast.LENGTH_SHORT).show()
@@ -532,7 +509,7 @@ class MainActivity : ComponentActivity() {
                                             pairing.close()
                                             mainHandler.post {
                                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                                                connectionUiStatus.value = "Not Connected"
+                                                connectionUiStatus.value = "Disconnected"
                         statusText.text = "Pairing failed: ${error.message ?: "Unknown error"}"
                                                 Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                                             }
@@ -552,7 +529,7 @@ class MainActivity : ComponentActivity() {
                     else -> error.message ?: "Connection failed"
                 }
                 mainHandler.post {
-                    connectionUiStatus.value = "Not Connected"
+                    connectionUiStatus.value = "Disconnected"
                         statusText.text = "Could not start pairing: $detail"
                     Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                 }
@@ -576,19 +553,6 @@ class MainActivity : ComponentActivity() {
                 mainHandler.post { Toast.makeText(this, error.message ?: "TV could not launch ${app.label}", Toast.LENGTH_LONG).show() }
             }
         }
-    }
-    private fun bindRemoteButtons(root: View) {
-        root.findViewById<Button>(R.id.powerButton).setOnClickListener { sendKey(26) }
-        root.findViewById<Button>(R.id.upButton).setOnClickListener { sendKey(19) }
-        root.findViewById<Button>(R.id.downButton).setOnClickListener { sendKey(20) }
-        root.findViewById<Button>(R.id.leftButton).setOnClickListener { sendKey(21) }
-        root.findViewById<Button>(R.id.rightButton).setOnClickListener { sendKey(22) }
-        root.findViewById<Button>(R.id.okButton).setOnClickListener { sendKey(23) }
-        root.findViewById<Button>(R.id.volumeUpButton).setOnClickListener { sendKey(24) }
-        root.findViewById<Button>(R.id.volumeDownButton).setOnClickListener { sendKey(25) }
-        root.findViewById<Button>(R.id.channelUpButton).setOnClickListener { sendKey(166) }
-        root.findViewById<Button>(R.id.channelDownButton).setOnClickListener { sendKey(167) }
-        root.findViewById<Button>(R.id.muteButton).setOnClickListener { sendKey(164) }
     }
 
     private fun sendKey(keyCode: Int) {
@@ -616,11 +580,10 @@ class MainActivity : ComponentActivity() {
                     samsung.sendKey(keyCode)
                 } catch (error: Exception) {
                     mainHandler.post {
-                        connectionUiStatus.value = "Not Connected"
+                        connectionUiStatus.value = "Disconnected"
                         statusText.text = "Samsung remote command failed: " + (error.message ?: "Reconnect to the TV.")
                         samsungSession?.close()
                         samsungSession = null
-                        remotePanel.visibility = View.VISIBLE
                     }
                 }
             }
@@ -632,9 +595,8 @@ class MainActivity : ComponentActivity() {
             worker.execute {
                 try { lg.sendKey(keyCode) }
                 catch (error: Exception) { mainHandler.post {
-                    connectionUiStatus.value = "Not Connected"
+                    connectionUiStatus.value = "Disconnected"
                         statusText.text = "LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV.")
-                    lgSession?.close(); lgSession = null; remotePanel.visibility = View.VISIBLE
                 } }
             }
             return
@@ -649,9 +611,8 @@ class MainActivity : ComponentActivity() {
                 session.sendKey(keyCode)
             } catch (error: Exception) {
                 mainHandler.post {
-                    connectionUiStatus.value = "Not Connected"
+                    connectionUiStatus.value = "Disconnected"
                         statusText.text = "Remote disconnected: ${error.message ?: "Reconnect and pair again."}"
-                    remotePanel.visibility = View.VISIBLE
                     remoteSession?.close()
                     remoteSession = null
                 }
