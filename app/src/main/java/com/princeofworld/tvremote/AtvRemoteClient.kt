@@ -103,13 +103,17 @@ class AtvRemoteClient(context: Context) {
         }
     }
 
-    fun connect(host: String): RemoteSession {
-        val expected = preferences.getString("pin_${host}", null)
+    fun pairedFingerprint(host: String): String? = preferences.getString("pin_${host}", null)
+
+    fun connect(host: String, expectedFingerprint: String? = null): RemoteSession {
+        val expected = expectedFingerprint ?: pairedFingerprint(host)
             ?: throw IllegalStateException("This TV has not been paired on this phone.")
         val socket = createSocket(host, 6466, expected)
         socket.soTimeout = 30_000
         val session = RemoteSession(socket)
         session.start()
+        // Bind the already-verified TV identity to its current IP after DHCP changes.
+        preferences.edit().putString("pin_${host}", expected).apply()
         return session
     }
 
