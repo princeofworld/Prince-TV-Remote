@@ -35,34 +35,13 @@ internal class HotspotIpDiscovery(
                         if (!address.isSiteLocalAddress || address.isLoopbackAddress) continue
 
                         val prefixLength = entry.networkPrefixLength.toInt()
-                        if (prefixLength !in 16..30) continue
-
-                        val ipValue = java.nio.ByteBuffer.wrap(address.address).int.toLong() and 0xffffffffL
-                        val hostBits = 32 - prefixLength
-                        val hostCount = (1L shl hostBits) - 2L
-                        val mask = (0xffffffffL shl hostBits) and 0xffffffffL
-                        val networkValue = ipValue and mask
-                        val ownHostOffset = ipValue - networkValue
-
-                        // Scan the full subnet when small; for larger subnets, scan
-                        // up to 1,022 nearby hosts instead of only the subnet's first hosts.
-                        val scanCount = minOf(hostCount, 1022L)
-                        val firstOffset = if (hostCount <= 1022L) {
-                            1L
-                        } else {
-                            (ownHostOffset - 511L).coerceAtLeast(1L)
-                                .coerceAtMost(hostCount - scanCount + 1L)
-                        }
-                        val lastOffset = minOf(hostCount, firstOffset + scanCount - 1L)
-
-                        for (offset in firstOffset..lastOffset) {
+                        // Android hotspot interfaces are often named ap0/wlan1 rather
+                        // than the ordinary Wi-Fi wlan0 interface. Enumerate every
+                        // non-loopback IPv4 interface so both AP clients and router LANs
+                        // are scanned; the scanner validates the prefix and private range.
+                        for (peer in Ipv4SubnetScanner.candidates(address, prefixLength)) {
                             if (stopped.get()) break
-                            if (offset == ownHostOffset) continue
-                            val candidateValue = networkValue + offset
-                            val bytes = java.nio.ByteBuffer.allocate(4)
-                                .putInt(candidateValue.toInt()).array()
-                            val candidate = java.net.InetAddress.getByAddress(bytes).hostAddress ?: continue
-                            candidates.add(Candidate(candidate, address))
+                            candidates.add(Candidate(peer.host, peer.source))
                         }
                     }
                 }
@@ -70,27 +49,32 @@ internal class HotspotIpDiscovery(
                 Log.w("HotspotIpDiscovery", "Could not enumerate local interfaces", error)
             }
 
+            // Keep the scan bounded: probe one host at a time on this worker pool.
+            // The previous fan-out queued 1,000+ jobs and could overwhelm hotspot
+            // routing / leave a long queue after the user had already selected a TV.
             for (candidate in candidates) {
                 if (stopped.get()) break
-                executor.execute {
-                    if (stopped.get()) return@execute
-                    if (probe(candidate, 6467) && !stopped.get()) {
-                        onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
-                    } else if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
-                        onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
-                    } else {
-                        val samsungPort = if (stopped.get()) null else SamsungRemoteClient.detectApiPort(candidate.host)
-                        if (samsungPort != null && !stopped.get()) {
-                            onFound(DiscoveredTv("Samsung Smart TV", candidate.host, samsungPort, TvProtocol.SAMSUNG_TIZEN))
-                        } else {
-                            val lgSecure = probe(candidate, 3001)
-                            val lgPlain = !lgSecure && probe(candidate, 3000)
-                            val lgPort = LgWebOsRemoteClient.preferredPort(lgSecure, lgPlain)
-                            if (lgPort != null && !stopped.get()) {
-                                onFound(DiscoveredTv("Possible LG webOS TV", candidate.host, lgPort, TvProtocol.LG_WEBOS))
-                            }
-                        }
-                    }
+                if (probe(candidate, 6467) && !stopped.get()) {
+                    onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
+                    continue
+                }
+                if (stopped.get()) break
+                if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
+                    onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
+                    continue
+                }
+                if (stopped.get()) break
+                val samsungPort = SamsungRemoteClient.detectApiPort(candidate.host)
+                if (samsungPort != null && !stopped.get()) {
+                    onFound(DiscoveredTv("Samsung Smart TV", candidate.host, samsungPort, TvProtocol.SAMSUNG_TIZEN))
+                    continue
+                }
+                if (stopped.get()) break
+                val lgSecure = probe(candidate, 3001)
+                val lgPlain = !lgSecure && probe(candidate, 3000)
+                val lgPort = LgWebOsRemoteClient.preferredPort(lgSecure, lgPlain)
+                if (lgPort != null && !stopped.get()) {
+                    onFound(DiscoveredTv("Possible LG webOS TV", candidate.host, lgPort, TvProtocol.LG_WEBOS))
                 }
             }
         }
