@@ -98,6 +98,11 @@ internal class LgWebOsRemoteClient(context: Context, private val host: String) {
     internal class Session(private val control: WebSocket, private val pointer: WebSocket, private val client: OkHttpClient) : Closeable {
         private val requestId = AtomicInteger(0)
 
+        fun launchApp(app: TVApp) {
+            val appId = app.lgAppId ?: throw IllegalStateException("${app.label} is not available through the LG webOS app-launch protocol.")
+            sendSsap("ssap://system.launcher/launch", JSONObject().put("id", appId))
+        }
+
         fun sendKey(keyCode: Int) {
             when (keyCode) {
                 19 -> sendPointer("UP")
