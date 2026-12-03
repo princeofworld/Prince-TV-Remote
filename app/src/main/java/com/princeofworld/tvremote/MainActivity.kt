@@ -82,11 +82,12 @@ class MainActivity : Activity() {
         composeView.setContent {
             PrinceRemoteScreen(
                 connected = composeConnected,
-                connectionStatus = statusText.text?.toString() ?: "Ready to scan",
+                connectionStatus = if (composeConnected) "TV connected and ready" else if (composeDiscoveredTvs.isNotEmpty()) "Found ${composeDiscoveredTvs.size} TV candidate(s)" else "Scan the same Wi-Fi or phone hotspot to find TVs",
                 discoveredTvs = composeDiscoveredTvs.toList(),
                 onPower = { sendKey(26) },
                 onWifi = { },
                 onScan = { startScan() },
+                onManualIp = { showManualIpEntry() },
                 onSelectTv = { tv -> beginPairing(tv) },
                 pairingTvName = pairingTvName,
                 pairingError = pairingError,
@@ -574,6 +575,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(hotspotFallback)
+        pendingPairing?.close()
+        pendingPairing = null
         hotspotIpDiscovery?.stop()
         discovery.stop()
         remoteSession?.close()
