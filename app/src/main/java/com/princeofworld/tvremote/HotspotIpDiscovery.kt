@@ -78,10 +78,20 @@ internal class HotspotIpDiscovery(
                         onFound(DiscoveredTv("Possible Android TV / Google TV", candidate.host, 6467, TvProtocol.ANDROID_TV_REMOTE_V2))
                     } else if (probe(candidate, 8060) && !stopped.get() && RokuRemoteClient.isRoku(candidate.host)) {
                         onFound(DiscoveredTv("Roku TV", candidate.host, 8060, TvProtocol.ROKU_ECP))
-                    } else if ((probe(candidate, 8001) || probe(candidate, 8002)) && !stopped.get() && SamsungRemoteClient.isSamsung(candidate.host)) {
-                        onFound(DiscoveredTv("Samsung Smart TV", candidate.host, 8001, TvProtocol.SAMSUNG_TIZEN))
-                    } else if ((probe(candidate, 3001) || probe(candidate, 3000)) && !stopped.get()) {
-                        onFound(DiscoveredTv("Possible LG webOS TV", candidate.host, 3001, TvProtocol.LG_WEBOS))
+                    } else {
+                        val samsungSecure = probe(candidate, 8002)
+                        val samsungPlain = !samsungSecure && probe(candidate, 8001)
+                        val samsungPort = SamsungRemoteClient.preferredApiPort(samsungSecure, samsungPlain)
+                        if (samsungPort != null && !stopped.get() && SamsungRemoteClient.isSamsung(candidate.host)) {
+                            onFound(DiscoveredTv("Samsung Smart TV", candidate.host, samsungPort, TvProtocol.SAMSUNG_TIZEN))
+                        } else {
+                            val lgSecure = probe(candidate, 3001)
+                            val lgPlain = !lgSecure && probe(candidate, 3000)
+                            val lgPort = LgWebOsRemoteClient.preferredPort(lgSecure, lgPlain)
+                            if (lgPort != null && !stopped.get()) {
+                                onFound(DiscoveredTv("Possible LG webOS TV", candidate.host, lgPort, TvProtocol.LG_WEBOS))
+                            }
+                        }
                     }
                 }
             }
