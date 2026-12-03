@@ -16,7 +16,7 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
-        android:icon="@drawable/prince_logo"
+        android:icon="@drawable/ic_remote_vector"
         android:label="Prince TV Remote"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
