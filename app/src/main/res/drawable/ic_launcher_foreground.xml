@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Artwork is kept inside x/y=18..90 (about 25% optical safe margin). -->
+    <path android:fillColor="#00000000" android:strokeColor="#F7C64B" android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M22,48 L27,27 L42,39 L54,20 L66,39 L81,27 L86,48 Q54,58 22,48 Z"/>
+    <path android:fillColor="#D99112" android:pathData="M25,47 Q54,55 83,47 L80,53 Q54,60 28,53 Z"/>
+    <path android:fillColor="#B91C1C" android:pathData="M54,25 L60,36 L54,43 L48,36 Z"/>
+    <path android:fillColor="#FFD45C" android:pathData="M54,27 L58,36 L54,40 L50,36 Z"/>
+    <path android:fillColor="#FFD45C" android:pathData="M31,33 L35,42 L29,40 Z M77,33 L79,40 L73,42 Z"/>
+    <!-- Compact geometric PRINCE wordmark, centered and fully within the mask safe zone. -->
+    <path android:fillColor="#F7C64B" android:fillType="evenOdd"
+        android:pathData="M18,64 H29 Q37,64 37,70 Q37,76 29,76 H25 V83 H18 Z M25,69 V72 H29 Q32,72 32,70 Q32,69 29,69 Z"/>
+    <path android:fillColor="#F7C64B" android:pathData="M39,64 H50 Q58,64 58,70 Q58,74 54,76 L59,83 H52 L48,77 H46 V83 H39 Z M46,69 V73 H50 Q53,73 53,71 Q53,69 50,69 Z"/>
+    <path android:fillColor="#F7C64B" android:pathData="M61,64 H68 V83 H61 Z"/>
+    <path android:fillColor="#F7C64B" android:pathData="M71,64 H78 L86,74 V64 H92 V83 H85 L77,73 V83 H71 Z"/>
+    <path android:fillColor="#F7C64B" android:pathData="M94,64 H102 V69 H100 V78 H102 V83 H94 V78 H96 V69 H94 Z"/>
+</vector>
