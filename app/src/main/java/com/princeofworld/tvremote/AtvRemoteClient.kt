@@ -153,12 +153,7 @@ class AtvRemoteClient(context: Context) {
                             sendRemote(2, activeReply)
                             ready.countDown()
                         }
-                        // Older Remote Service versions also emit REMOTE_START (field 40)
-                        // after activation. Treat it as a valid readiness notification too.
-                        if (fields.any { it.number == 40 }) {
-                            ready.countDown()
-                        }
-                        val ping = fields.firstOrNull { it.number == 8 }
+                                        val ping = fields.firstOrNull { it.number == 8 }
                         if (ping != null) {
                             val pingValue = parseFields(ping.bytes ?: ByteArray(0))
                                 .firstOrNull { it.number == 1 }?.numberValue ?: 0L
@@ -419,6 +414,8 @@ class AtvRemoteClient(context: Context) {
 
     private companion object {
         const val KEY_ALIAS = "prince-tv-remote"
-        const val REQUESTED_FEATURES = 1 or 2 or 32 or 64
+        // This client implements ping + key injection only. Do not negotiate
+        // power/volume feature channels until their protocol handlers exist.
+        const val REQUESTED_FEATURES = 1 or 2
     }
 }
