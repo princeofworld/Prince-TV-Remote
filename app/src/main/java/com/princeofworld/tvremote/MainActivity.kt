@@ -375,6 +375,8 @@ class MainActivity : Activity() {
                         if (connectionGeneration.get() != attempt) return@post
                         remotePanel.visibility = View.VISIBLE
                         statusText.text = "Roku connection failed: " + (error.message ?: "Check Roku network access.")
+                        connectionReady = false
+                        composeConnected = false
                         Toast.makeText(this, statusText.text, Toast.LENGTH_LONG).show()
                     }
                 }
@@ -536,6 +538,8 @@ class MainActivity : Activity() {
                 } catch (error: Exception) {
                     mainHandler.post {
                         statusText.text = "Samsung remote command failed: " + (error.message ?: "Reconnect to the TV.")
+                        connectionReady = false
+                        composeConnected = false
                         samsungSession?.close()
                         samsungSession = null
                         remotePanel.visibility = View.VISIBLE
@@ -551,6 +555,8 @@ class MainActivity : Activity() {
                 try { lg.sendKey(keyCode) }
                 catch (error: Exception) { mainHandler.post {
                     statusText.text = "LG webOS remote command failed: " + (error.message ?: "Reconnect to the TV.")
+                    connectionReady = false
+                    composeConnected = false
                     lgSession?.close(); lgSession = null; remotePanel.visibility = View.VISIBLE
                 } }
             }
@@ -567,6 +573,8 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 mainHandler.post {
                     statusText.text = "Remote disconnected: ${error.message ?: "Reconnect and pair again."}"
+                    connectionReady = false
+                    composeConnected = false
                     remotePanel.visibility = View.VISIBLE
                     remoteSession?.close()
                     remoteSession = null
