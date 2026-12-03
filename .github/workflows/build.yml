@@ -22,12 +22,12 @@ jobs:
         with:
           java-version: "17"
           distribution: temurin
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.11.1"
       - name: Generate Gradle wrapper
-        run: gradle wrapper --gradle-version 8.9
+        run: gradle wrapper --gradle-version 8.11.1
       - name: Run protocol unit tests and build Debug APK
         run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
       - name: Upload Debug APK

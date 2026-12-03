@@ -4,13 +4,13 @@ plugins {
 }
 android {
     namespace = "com.princeofworld.tvremote"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.princeofworld.tvremote"
         minSdk = 26
-        targetSdk = 32
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.1.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
