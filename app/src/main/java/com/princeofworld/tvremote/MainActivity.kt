@@ -22,7 +22,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,7 +41,7 @@ data class DiscoveredTv(
     val protocol: TvProtocol = TvProtocol.ANDROID_TV_REMOTE_V2
 )
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
