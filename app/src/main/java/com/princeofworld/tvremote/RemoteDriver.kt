@@ -34,7 +34,8 @@ data class PairedTv(
     val ip: String,
     val brand: String,
     val protocol: TvProtocol,
-    val displayName: String
+    val displayName: String,
+    val deviceId: String = ""
 )
 
 /**
@@ -50,6 +51,9 @@ class PairedDeviceStore(context: Context) {
             .putString("last_brand", device.brand)
             .putString("last_protocol", device.protocol.name)
             .putString("last_name", device.displayName)
+            .putString("last_device_id", device.deviceId)
+            .putString("credential_ref", device.ip)
+            .putLong("paired_at", System.currentTimeMillis())
             .apply()
     }
 
@@ -61,7 +65,8 @@ class PairedDeviceStore(context: Context) {
             ip = ip,
             brand = prefs.getString("last_brand", protocol.name) ?: protocol.name,
             protocol = protocol,
-            displayName = prefs.getString("last_name", ip) ?: ip
+            displayName = prefs.getString("last_name", ip) ?: ip,
+            deviceId = prefs.getString("last_device_id", "") ?: ""
         )
     }
 
