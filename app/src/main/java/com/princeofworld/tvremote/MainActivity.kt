@@ -631,7 +631,6 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-@Composable
 private fun RemoteHeader(onConnect: () -> Unit, status: String) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF17212D), RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF25485A), RoundedCornerShape(18.dp)).padding(16.dp),
@@ -709,6 +708,7 @@ private fun NeonAction(label: String, onClick: () -> Unit, fill: Color = Color(0
     }
 }
 
+@Composable
 private fun RemoteBottomBar(onBack: () -> Unit, onHome: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     Surface(color = Color(0xFF0F1318), shadowElevation = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 42.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
