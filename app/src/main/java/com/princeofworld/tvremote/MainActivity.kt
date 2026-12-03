@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.wifiButton).setOnClickListener { showConnectionOptions() }
         findViewById<TextView>(R.id.settingsButton).setOnClickListener { showAboutDeveloper() }
         bindRemoteButtons()
-        statusText.text = "Tap Wi-Fi to discover TVs on the same Wi-Fi or phone hotspot."
+        statusText.text = "●  NOT CONNECTED"
     }
 
     private fun showConnectionOptions() {
