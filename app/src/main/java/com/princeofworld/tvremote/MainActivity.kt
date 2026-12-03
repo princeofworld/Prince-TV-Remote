@@ -18,6 +18,7 @@ import android.widget.Toast
 import android.app.Activity
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class TvProtocol { ANDROID_TV_REMOTE_V2, ROKU_ECP, SAMSUNG_TIZEN, LG_WEBOS }
 
@@ -30,6 +31,8 @@ data class DiscoveredTv(
 
 class MainActivity : Activity() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
+    // Invalidates late connection results when the user rescans or selects another TV.
+    private val connectionGeneration = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var client: AtvRemoteClient
     private lateinit var discovery: TvDiscovery
@@ -67,6 +70,7 @@ class MainActivity : Activity() {
     }
 
     private fun startScan() {
+        connectionGeneration.incrementAndGet()
         // A fresh scan must not leave the previous TV session active or send
         // subsequent button presses to a device that is no longer selected.
         remoteSession?.close()
@@ -143,6 +147,7 @@ class MainActivity : Activity() {
         dialog.show()
     }
     private fun beginPairing(tv: DiscoveredTv) {
+        val attempt = connectionGeneration.incrementAndGet()
         selectedTv = tv
         remoteSession?.close()
         remoteSession = null
@@ -167,8 +172,10 @@ class MainActivity : Activity() {
             worker.execute {
                 try {
                     val session = SamsungRemoteClient(this, tv.host).connect()
+                    if (connectionGeneration.get() != attempt) { session.close(); return@execute }
                     samsungSession = session
                     mainHandler.post {
+                        if (connectionGeneration.get() != attempt) { session.close(); return@post }
                         remotePanel.visibility = View.VISIBLE
                         statusText.text = "Samsung TV connected. Remote controls are ready."
                         Toast.makeText(this, "Samsung TV connected", Toast.LENGTH_SHORT).show()
@@ -187,8 +194,10 @@ class MainActivity : Activity() {
             worker.execute {
                 try {
                     val session = LgWebOsRemoteClient(this, tv.host).connect()
+                    if (connectionGeneration.get() != attempt) { session.close(); return@execute }
                     lgSession = session
                     mainHandler.post {
+                        if (connectionGeneration.get() != attempt) { session.close(); return@post }
                         remotePanel.visibility = View.VISIBLE
                         statusText.text = "LG webOS connected. Remote controls are ready."
                         Toast.makeText(this, "LG TV connected", Toast.LENGTH_SHORT).show()
@@ -206,7 +215,9 @@ class MainActivity : Activity() {
         worker.execute {
             try {
                 val pairing = client.beginPairing(tv.host)
+                if (connectionGeneration.get() != attempt) { pairing.close(); return@execute }
                 mainHandler.post {
+                    if (connectionGeneration.get() != attempt) { pairing.close(); return@post }
                     val pinInput = EditText(this).apply {
                         hint = "6-character code shown on TV"
                         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
@@ -234,8 +245,10 @@ class MainActivity : Activity() {
                                     worker.execute {
                                         try {
                                             val session = pairing.finish(code)
+                                            if (connectionGeneration.get() != attempt) { session.close(); return@execute }
                                             remoteSession = session
                                             mainHandler.post {
+                                                if (connectionGeneration.get() != attempt) { session.close(); return@post }
                                                 dialog.dismiss()
                                                 remotePanel.visibility = View.VISIBLE
                                                 statusText.text = "Connected to ${tv.name}. Remote is ready."
