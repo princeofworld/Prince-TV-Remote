@@ -30,6 +30,14 @@ jobs:
         run: gradle wrapper --gradle-version 8.11.1
       - name: Run protocol unit tests and build Debug APK
         run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+      - name: Run Compose UI instrumentation tests
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
