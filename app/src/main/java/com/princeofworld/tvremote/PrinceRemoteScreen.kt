@@ -65,6 +65,7 @@ fun PrinceRemoteScreen(
     onPower: () -> Unit,
     onWifi: () -> Unit,
     onScan: () -> Unit,
+    onManualIp: () -> Unit,
     onSelectTv: (DiscoveredTv) -> Unit,
     pairingTvName: String?,
     pairingError: String?,
@@ -199,6 +200,9 @@ fun PrinceRemoteScreen(
                 Button(onClick = onScan, modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Panel)) {
                     Text("Scan same Wi-Fi / phone hotspot", color = Blue)
+                }
+                TextButton(onClick = onManualIp, modifier = Modifier.fillMaxWidth()) {
+                    Text("Connect using TV IP", color = Mint)
                 }
                 Text("AVAILABLE TVs", color = Muted, fontSize = 12.sp,
                     modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
