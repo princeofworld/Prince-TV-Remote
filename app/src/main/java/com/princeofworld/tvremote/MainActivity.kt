@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private val autoReconnectTimeout = Runnable {
         if (autoReconnectTarget != null && selectedTv == null) {
             autoReconnectTarget = null
+            autoReconnectCandidateBusy = false
             hotspotIpDiscovery?.stop()
             hotspotIpDiscovery = null
             discovery.stop()
@@ -111,6 +112,15 @@ class MainActivity : Activity() {
         hotspotIpDiscovery = null
         discovery.stop()
         autoReconnectTarget = null
+        autoReconnectCandidateBusy = false
+        connectionGeneration.incrementAndGet()
+        remoteSession?.close()
+        remoteSession = null
+        samsungSession?.close()
+        samsungSession = null
+        lgSession?.close()
+        lgSession = null
+        selectedTv = null
         autoReconnectChecked = false
         super.onStop()
     }
@@ -198,7 +208,7 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(hotspotFallback)
         mainHandler.postDelayed(hotspotFallback, 900)
         mainHandler.removeCallbacks(autoReconnectTimeout)
-        mainHandler.postDelayed(autoReconnectTimeout, 15_000)
+        mainHandler.postDelayed(autoReconnectTimeout, 25_000)
     }
 
     private fun finishAutoReconnect(tv: DiscoveredTv, saved: PairedTv, identity: String) {
