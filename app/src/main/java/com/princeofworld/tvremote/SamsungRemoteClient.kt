@@ -28,7 +28,7 @@ import javax.net.ssl.X509TrustManager
  * Samsung Smart TV local remote-control channel.
  * First pairing requires approval on the TV; the returned token is stored per TV.
  */
-internal class SamsungRemoteClient(context: Context, private val host: String) {
+internal class SamsungRemoteClient(context: Context, private val host: String, private val credentialHost: String = host) {
     private val preferences = context.applicationContext.getSharedPreferences("tv_remote", Context.MODE_PRIVATE)
 
     fun connect(): Session {
@@ -37,6 +37,9 @@ internal class SamsungRemoteClient(context: Context, private val host: String) {
         return connectOnPort(8001, false, token)
             ?: throw IllegalStateException("Samsung TV did not approve or accept the remote connection. Check the TV permission prompt and network settings.")
     }
+
+    fun pairedDeviceId(): String? = preferences.getString("samsung_token_${host}", null)
+        ?.let { java.security.MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }
 
     private fun connectOnPort(port: Int, tls: Boolean, token: String?): Session? {
         val trustManager = object : X509TrustManager {
