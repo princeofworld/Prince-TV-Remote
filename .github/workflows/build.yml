@@ -49,7 +49,7 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -accel off -memory 2048 -cores 2
           script: ./gradlew connectedDebugAndroidTest --stacktrace
       - name: Build Debug APK
         if: always()
