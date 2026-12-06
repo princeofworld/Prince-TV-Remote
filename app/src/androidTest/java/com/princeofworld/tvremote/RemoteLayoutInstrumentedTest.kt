@@ -25,11 +25,16 @@ class RemoteLayoutInstrumentedTest {
         assertEquals(220f * density, dpad.width, 2f)
         assertEquals(220f * density, dpad.height, 2f)
 
-        listOf("youtube", "play_store", "chrome", "netflix", "instagram").forEach { app ->
+        val tiles = listOf("youtube", "play_store", "chrome", "netflix", "instagram").map { app ->
             val tile = composeRule.onNodeWithTag("quick-launch-$app")
             tile.assertExists().assertIsDisplayed()
-            assertTrue(tile.fetchSemanticsNode().boundsInRoot.width >= 40f * density)
+            tile.fetchSemanticsNode().boundsInRoot
         }
+        tiles.forEach { assertTrue(it.width >= 70f * density) }
+        assertEquals(tiles[0].center.y, tiles[1].center.y, 2f)
+        assertEquals(tiles[1].center.y, tiles[2].center.y, 2f)
+        assertTrue(tiles[3].top > tiles[0].bottom)
+        assertEquals(tiles[3].center.y, tiles[4].center.y, 2f)
     }
 
     @Test
