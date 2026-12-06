@@ -142,10 +142,8 @@ class MainActivity : ComponentActivity() {
                                 .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            RemoteHeader(onConnect = { showConnectionOptions() }, onManualConnect = { showManualIpEntry() }, status = connectionStatus.collectAsState().value)
-                            ComposeText("REMOTE CONTROL", color = Color(0xFF8FA7BC), fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
-                            NeonDivider()
+                            RemoteHeader(onPower = { sendKey(26) }, onConnect = { showConnectionOptions() }, status = connectionStatus.collectAsState().value)
+                            Spacer(Modifier.height(12.dp))
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 2.dp),
                                 horizontalArrangement = Arrangement.Center,
@@ -826,24 +824,27 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun RemoteHeader(onConnect: () -> Unit, onManualConnect: () -> Unit, status: String) {
-    Row(
-        Modifier.fillMaxWidth().background(Color(0xFF17212D), RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF25485A), RoundedCornerShape(18.dp)).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column {
-            ComposeText("♛  Prince TV Remote", color = Color.White, fontWeight = FontWeight.Bold)
+private fun RemoteHeader(onPower: () -> Unit, onConnect: () -> Unit, status: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Box(Modifier.size(42.dp).background(Color(0xFF273344), CircleShape)
+            .border(1.dp, Color(0xFF3A5269), CircleShape).clickable(onClick = onPower),
+            contentAlignment = Alignment.Center) {
+            ComposeText("⏻", color = Color(0xFFFF646B), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            ComposeText("Smart TV Remote", color = Color(0xFFE3EAF5), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             val statusColor = when {
                 status.startsWith("CONNECTED:") -> Color(0xFF5CE4C7)
                 status == "CONNECTING..." -> Color(0xFFFFB86B)
                 else -> Color(0xFF9AA9BA)
             }
-            ComposeText("●  $status", color = statusColor, modifier = Modifier.padding(top = 4.dp))
+            ComposeText(status, color = statusColor, fontSize = 9.sp, maxLines = 1)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            NeonAction("CONNECT", onConnect, Color(0xFF1D5960))
-            NeonAction("IP", onManualConnect, Color(0xFF263448))
+        Box(Modifier.size(46.dp).background(Color(0xFF203448), CircleShape)
+            .border(1.dp, Color(0xFF35C9E8), CircleShape).clickable(onClick = onConnect),
+            contentAlignment = Alignment.Center) {
+            ComposeText("⌁", color = Color(0xFF36D9F4), fontSize = 29.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -876,32 +877,28 @@ private fun DpadKey(label: String, modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun RemoteSidePill(title: String, up: String, down: String, onUp: () -> Unit, onDown: () -> Unit) {
-    Column(
-        Modifier.width(56.dp).testTag(if (title == "VOLUME") "volume-pill" else "channel-pill").background(Color(0xFF14232F), RoundedCornerShape(26.dp))
-            .border(1.dp, Color(0xFF35C9D8), RoundedCornerShape(26.dp))
-            .padding(horizontal = 3.dp, vertical = 9.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ComposeText(title, color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold, fontSize = 9.sp)
-        PillKey(up, onUp)
-        PillKey(down, onDown)
+    Column(Modifier.width(76.dp).height(150.dp)
+        .testTag(if (title == "VOLUME") "volume-pill" else "channel-pill")
+        .background(Brush.verticalGradient(listOf(Color(0xFF34445B), Color(0xFF202B3E))), RoundedCornerShape(38.dp))
+        .border(2.dp, if (title == "VOLUME") Color(0xFF65B9FF) else Color(0xFF55DCC5), RoundedCornerShape(38.dp))
+        .padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly) {
+        PillKey("+", onUp)
+        ComposeText(if (title == "VOLUME") "VOL" else "CH", color = Color(0xFFD5DFEF), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        PillKey("−", onDown)
     }
 }
 
 @Composable
 private fun MuteControl(onMute: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.testTag("mute-control"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Box(
-            Modifier.size(48.dp).background(
-                Brush.radialGradient(listOf(Color(0xFF244B5A), Color(0xFF14232F))),
-                CircleShape
-            ).border(1.dp, Color(0xFF42D5E6), CircleShape).clickable(onClick = onMute),
-            contentAlignment = Alignment.Center
-        ) {
-            ComposeText("M", color = Color(0xFFEAFBFF), fontWeight = FontWeight.ExtraBold)
+    Column(modifier.testTag("mute-control"), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(54.dp).background(Color(0xFF263246), CircleShape)
+            .border(1.dp, Color(0xFF46566F), CircleShape).clickable(onClick = onMute),
+            contentAlignment = Alignment.Center) {
+            ComposeText("◖", color = Color(0xFFB8C7D9), fontSize = 25.sp)
         }
-        ComposeText("MUTE", color = Color(0xFF83A9B8), fontWeight = FontWeight.Bold, fontSize = 9.sp)
+        ComposeText("Mute", color = Color(0xFFAAB6C8), fontSize = 12.sp)
     }
 }
 
@@ -928,28 +925,29 @@ private fun PillKey(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun QuickLaunchRow(apps: List<TVApp>, onLaunch: (TVApp) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        apps.forEach { app ->
-            val glyph = when (app) {
-                TVApp.YOUTUBE -> "▶"
-                TVApp.PLAY_STORE -> "▷"
-                TVApp.CHROME -> "◉"
-                TVApp.NETFLIX -> "N"
-                TVApp.INSTAGRAM -> "◎"
-            }
-            Column(
-                Modifier.weight(1f).height(66.dp).testTag("quick-launch-${app.name.lowercase()}")
-                    .background(Brush.verticalGradient(listOf(Color(0xFF1B3040), Color(0xFF14212D))), RoundedCornerShape(14.dp))
-                    .border(1.dp, Color(0xFF2B7785), RoundedCornerShape(14.dp))
-                    .clickable { onLaunch(app) }.padding(vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                ComposeText(glyph, color = Color(0xFF61DDE9), fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
-                ComposeText(app.label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 10.sp)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        apps.chunked(3).forEach { rowApps ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                rowApps.forEach { app ->
+                    val (glyph, accent, tile) = when (app) {
+                        TVApp.YOUTUBE -> Triple("▶", Color(0xFFFF454D), Color(0xFF241F2B))
+                        TVApp.PLAY_STORE -> Triple("▶", Color(0xFF32D6B0), Color(0xFF202B3A))
+                        TVApp.CHROME -> Triple("◉", Color(0xFFFFC34D), Color(0xFF252B35))
+                        TVApp.NETFLIX -> Triple("N", Color(0xFFE33B48), Color(0xFF08090D))
+                        TVApp.INSTAGRAM -> Triple("◎", Color(0xFFE56AD6), Color(0xFF30223D))
+                    }
+                    Column(Modifier.weight(1f).height(94.dp)
+                        .testTag("quick-launch-${app.name.lowercase()}")
+                        .background(tile, RoundedCornerShape(18.dp))
+                        .border(1.5.dp, accent, RoundedCornerShape(18.dp))
+                        .clickable { onLaunch(app) },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        ComposeText(glyph, color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 32.sp)
+                    }
+                }
+                repeat(3 - rowApps.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (apps.size == 2) Spacer(Modifier.weight(1f))
     }
 }
 
