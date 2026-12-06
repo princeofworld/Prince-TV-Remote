@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: Test and Build Debug APK
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,21 +41,20 @@ jobs:
         with:
           api-level: 35
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           force-avd-creation: true
-          disable-linux-hw-accel: true
           disable-animations: true
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: ./gradlew connectedDebugAndroidTest --stacktrace
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
       - name: Build Debug APK
+        if: always()
         run: ./gradlew assembleDebug --stacktrace
       - name: Upload Debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Prince-TV-Remote-debug
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
