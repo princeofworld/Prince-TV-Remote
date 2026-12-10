@@ -43,13 +43,13 @@ jobs:
       - name: Run Compose UI instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 30
           target: google_apis
           arch: x86_64
           force-avd-creation: true
           disable-animations: true
-          emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off -memory 2048 -cores 2 -no-metrics
           script: ./gradlew connectedDebugAndroidTest --stacktrace
       - name: Build Debug APK
         if: always()
