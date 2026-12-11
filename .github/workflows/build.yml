@@ -14,10 +14,6 @@ jobs:
   build:
     name: Test and Build Debug APK
     runs-on: ubuntu-24.04
-    # GitHub-hosted Linux runners may not expose KVM. Explicitly allow
-    # Android Emulator's slower TCG software CPU emulation in that case.
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -49,7 +45,7 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off -memory 2048 -cores 2 -no-metrics
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -no-metrics
           script: ./gradlew connectedDebugAndroidTest --stacktrace
       - name: Build Debug APK
         if: always()
